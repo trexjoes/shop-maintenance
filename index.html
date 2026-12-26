@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home | Shop Maintenance</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/shared.js" defer></script>
+  <script src="js/home.js" defer></script>
+</head>
+<body>
+  <header>
+    <p class="site-name">Shop Maintenance</p>
+    <nav aria-label="Pages">
+      <a href="index.html" aria-current="page">Home</a>
+      <a href="equipment.html">Equipment</a>
+      <a href="jobs.html">Jobs</a>
+      <a href="request.html">Request</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>What needs doing today</h1>
+    <p class="intro">Late jobs show first.</p>
+
+    <div class="tiles">
+      <a class="tile late" href="jobs.html#overdue"><strong id="overdue-count">0</strong> Overdue</a>
+      <a class="tile" href="jobs.html#open"><strong id="open-count">0</strong> Open</a>
+      <a class="tile" href="jobs.html#done"><strong id="done-count">0</strong> Done</a>
+    </div>
+
+    <section aria-label="Jobs coming up">
+      <div class="choices" role="group" aria-label="How far ahead to look">
+        <button type="button" data-days="0">Today</button>
+        <button type="button" data-days="7">7 days</button>
+        <button type="button" data-days="30">30 days</button>
+      </div>
+      <p class="count" role="status" tabindex="-1"></p>
+      <p class="empty" hidden></p>
+      <ul class="cards"></ul>
+    </section>
+
+    <p class="note">This is a class project. It starts with sample equipment and jobs, and everything stays in this browser.</p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Joe Volz</p>
+  </footer>
+</body>
+</html>

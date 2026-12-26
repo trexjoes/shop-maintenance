@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request | Shop Maintenance</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/shared.js" defer></script>
+  <script src="js/request.js" defer></script>
+</head>
+<body>
+  <header>
+    <p class="site-name">Shop Maintenance</p>
+    <nav aria-label="Pages">
+      <a href="index.html">Home</a>
+      <a href="equipment.html">Equipment</a>
+      <a href="jobs.html">Jobs</a>
+      <a href="request.html" aria-current="page">Request</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Report a problem</h1>
+    <p class="intro">Tell the shop what needs to be fixed.</p>
+
+    <div id="confirmation" role="status" tabindex="-1" hidden></div>
+
+    <form id="request-form" class="card-form" novalidate>
+        <div class="field">
+          <label for="person">Your name</label>
+          <input type="text" id="person" maxlength="80" autocomplete="name" aria-describedby="person-error">
+          <p class="error" id="person-error"></p>
+        </div>
+        <div class="field">
+          <label for="equipment">What equipment?</label>
+          <select id="equipment" aria-describedby="equipment-error">
+            <option value="">Choose one</option>
+          </select>
+          <p class="hint">Not on the list? <a href="equipment.html#add">Add it first.</a></p>
+          <p class="error" id="equipment-error"></p>
+        </div>
+        <div class="field">
+          <label for="problem">What's wrong?</label>
+          <textarea id="problem" rows="4" maxlength="500" aria-describedby="problem-error"></textarea>
+          <p class="error" id="problem-error"></p>
+        </div>
+        <div class="field">
+          <label for="urgency">How urgent is it?</label>
+          <select id="urgency" aria-describedby="urgency-error">
+            <option value="">Choose one</option>
+            <option>Urgent</option>
+            <option>Normal</option>
+            <option>Low</option>
+          </select>
+          <p class="error" id="urgency-error"></p>
+        </div>
+        <div class="field">
+          <label for="needBy">Needed by</label>
+          <input type="date" id="needBy" aria-describedby="needBy-error">
+          <p class="error" id="needBy-error"></p>
+        </div>
+        <button type="submit">Send request</button>
+    </form>
+
+    <p class="note">This is a class project. It starts with sample equipment and jobs, and everything stays in this browser.</p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Joe Volz</p>
+  </footer>
+</body>
+</html>
