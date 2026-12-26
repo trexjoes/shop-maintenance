@@ -147,6 +147,16 @@ function showCards(cards, countText, emptyText) {
   empty.hidden = cards.length > 0;
 }
 
+// Shows a message at the top of the page, like "Request sent".
+function showMessage(title, text) {
+  const message = document.querySelector('#message');
+  message.replaceChildren();
+  addPiece(message, 'h2', title);
+  addPiece(message, 'p', text);
+  message.hidden = false;
+  message.focus();
+}
+
 // Draws the page now. Draws it again if another tab changes something,
 // or if someone comes back to this page with the Back button.
 function keepFresh(draw) {

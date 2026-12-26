@@ -1,7 +1,6 @@
-// The Request page: check the form, then save it as a new job.
+// The Request page: check the form, save it as a new job, then go to the Jobs page.
 const form = document.querySelector('#request-form');
 const equipmentBox = document.querySelector('#equipment');
-const confirmation = document.querySelector('#confirmation');
 const fieldNames = ['person', 'equipment', 'problem', 'urgency', 'needBy'];
 
 // Puts every piece of equipment in the drop-down, and keeps the one already picked.
@@ -41,39 +40,14 @@ function findErrors({ person, equipment, problem, urgency, needBy }) {
   return errors;
 }
 
-function showMessage(title, text) {
-  confirmation.replaceChildren();
-  addPiece(confirmation, 'h2', title);
-  addPiece(confirmation, 'p', text);
-  confirmation.hidden = false;
-  confirmation.focus();
-}
-
-// Puts the form away and says the request went in. A new blank form
-// only opens if they ask for one.
-function showSent(job) {
-  clearForm(form, fieldNames);
-  form.hidden = true;
-  confirmation.classList.remove('failed');
-  showMessage('Request sent', `${findEquipmentName(job.equipmentId)}: ${job.problem}. Needed by ${formatDate(job.needBy)}.`);
-
-  const actions = addPiece(confirmation, 'div', '', 'actions');
-  addPiece(actions, 'a', 'See it on the Jobs page').href = 'jobs.html';
-  const another = addPiece(actions, 'button', 'Report another problem');
-  another.type = 'button';
-  another.addEventListener('click', () => {
-    confirmation.hidden = true;
-    form.hidden = false;
-    document.querySelector('#person').focus();
-  });
-}
-
 runForm(form, fieldNames, findErrors, ({ equipment, ...answers }) => {
   const job = { ...answers, equipmentId: Number(equipment), id: Date.now(), doneOn: '' };
   if (!saveJobs([...loadJobs(), job])) {
-    confirmation.classList.add('failed');
     showMessage("It didn't save", "This browser won't save it. Private browsing or full storage can cause that.");
     return;
   }
-  showSent(job);
+  // Go to the Jobs page, so they can see it in line. That page shows the message.
+  clearForm(form, fieldNames);
+  sessionStorage.setItem('justSent', job.id);
+  location.href = 'jobs.html';
 });
