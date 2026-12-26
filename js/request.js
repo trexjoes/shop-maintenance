@@ -41,25 +41,39 @@ function findErrors({ person, equipment, problem, urgency, needBy }) {
   return errors;
 }
 
-function showMessage(title, text, failed) {
+function showMessage(title, text) {
   confirmation.replaceChildren();
-  confirmation.classList.toggle('failed', failed);
   addPiece(confirmation, 'h2', title);
   addPiece(confirmation, 'p', text);
-  if (!failed) addPiece(addPiece(confirmation, 'p', ''), 'a', 'See it on the Jobs page').href = 'jobs.html';
   confirmation.hidden = false;
   confirmation.focus();
+}
+
+// Puts the form away and says the request went in. A new blank form
+// only opens if they ask for one.
+function showSent(job) {
+  clearForm(form, fieldNames);
+  form.hidden = true;
+  confirmation.classList.remove('failed');
+  showMessage('Request sent', `${findEquipmentName(job.equipmentId)}: ${job.problem}. Needed by ${formatDate(job.needBy)}.`);
+
+  const actions = addPiece(confirmation, 'div', '', 'actions');
+  addPiece(actions, 'a', 'See it on the Jobs page').href = 'jobs.html';
+  const another = addPiece(actions, 'button', 'Report another problem');
+  another.type = 'button';
+  another.addEventListener('click', () => {
+    confirmation.hidden = true;
+    form.hidden = false;
+    document.querySelector('#person').focus();
+  });
 }
 
 runForm(form, fieldNames, findErrors, ({ equipment, ...answers }) => {
   const job = { ...answers, equipmentId: Number(equipment), id: Date.now(), doneOn: '' };
   if (!saveJobs([...loadJobs(), job])) {
-    showMessage("It didn't save", "This browser won't save it. Private browsing or full storage can cause that.", true);
+    confirmation.classList.add('failed');
+    showMessage("It didn't save", "This browser won't save it. Private browsing or full storage can cause that.");
     return;
   }
-  clearForm(form, fieldNames);
-  showMessage('Request sent', `${findEquipmentName(job.equipmentId)}: ${job.problem}. Needed by ${formatDate(job.needBy)}.`, false);
+  showSent(job);
 });
-
-// Take the old message down once someone starts a new request.
-form.addEventListener('input', () => { confirmation.hidden = true; });

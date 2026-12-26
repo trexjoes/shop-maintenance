@@ -406,6 +406,11 @@ button:focus-visible {
   margin: 0.25rem 0 0;
 }
 
+#confirmation .actions {
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
 /* ---------- People who turn off motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   * {
