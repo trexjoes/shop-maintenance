@@ -11,6 +11,7 @@
   --ink: #241b12;
   --muted: #6d6252;
   --error: #9b2c1f;
+  --error-dark: #7a2016;
 }
 
 /* ---------- Page ---------- */
@@ -351,6 +352,15 @@ button:focus-visible {
 
 .actions button {
   min-height: 2.75rem;
+}
+
+/* Overdue jobs get a red Mark done button, so they stand out more. */
+.cards .overdue .actions button {
+  background: var(--error);
+}
+
+.cards .overdue .actions button:hover {
+  background: var(--error-dark);
 }
 
 .actions .delete {
