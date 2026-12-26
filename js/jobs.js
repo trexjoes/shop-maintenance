@@ -57,7 +57,7 @@ function showSent() {
   const place = line.findIndex(({ id }) => id === justSent);
   if (place < 0) return;
   const { equipmentId, problem } = line[place];
-  showMessage('Request sent', `${findEquipmentName(equipmentId)}: ${problem}. It's number ${place + 1} of ${line.length} open jobs, soonest first.`);
+  showMessage('Request sent', `${findEquipmentName(equipmentId)}: ${problem}. It's number ${place + 1} in line, out of ${line.length} open jobs. The soonest due goes first.`);
 }
 
 function afterChange() {
