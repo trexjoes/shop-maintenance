@@ -31,5 +31,4 @@ dayButtons.forEach((button) => {
   });
 });
 
-window.addEventListener('storage', renderHome); // another tab changed something
-renderHome();
+keepFresh(renderHome);

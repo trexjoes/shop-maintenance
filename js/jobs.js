@@ -55,5 +55,4 @@ filterButtons.forEach((button) => {
   });
 });
 
-window.addEventListener('storage', renderJobs); // another tab changed something
-renderJobs();
+keepFresh(renderJobs);

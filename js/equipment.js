@@ -81,8 +81,7 @@ runForm(form, fieldNames, findErrors, (answers) => {
 });
 
 searchBox.addEventListener('input', renderEquipment);
-window.addEventListener('storage', renderEquipment); // another tab changed something
 
 // The request page links here as equipment.html#add, to open the form.
 if (location.hash === '#add') addBox.open = true;
-renderEquipment();
+keepFresh(renderEquipment);

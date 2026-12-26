@@ -4,16 +4,29 @@ const equipmentBox = document.querySelector('#equipment');
 const confirmation = document.querySelector('#confirmation');
 const fieldNames = ['person', 'equipment', 'problem', 'urgency', 'needBy'];
 
-// Puts every piece of equipment in the drop-down.
-[...loadEquipment()] // a copy, because sort changes the list it's used on
-  .sort((a, b) => a.name.localeCompare(b.name))
-  .forEach(({ id, name, location }) => {
-    addPiece(equipmentBox, 'option', `${name} (${location})`).value = id;
-  });
+// Puts every piece of equipment in the drop-down, and keeps the one already picked.
+function fillEquipment() {
+  const current = equipmentBox.value;
+  equipmentBox.length = 1; // leaves only "Choose one"
+  [...loadEquipment()] // a copy, because sort changes the list it's used on
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .forEach(({ id, name, location }) => {
+      addPiece(equipmentBox, 'option', `${name} (${location})`).value = id;
+    });
+  pickEquipment(current);
+}
+
+// Picks one, but only if it's really on the list.
+function pickEquipment(id) {
+  const isThere = [...equipmentBox.options].some(({ value }) => value === id);
+  equipmentBox.value = isThere ? id : '';
+}
+
+keepFresh(fillEquipment);
 
 // The Equipment page links here with the item picked, like request.html?equipment=3.
-const picked = new URLSearchParams(location.search).get('equipment');
-if ([...equipmentBox.options].some(({ value }) => value === picked)) equipmentBox.value = picked;
+const fromLink = new URLSearchParams(location.search).get('equipment');
+if (fromLink) pickEquipment(fromLink);
 
 // Gives back a message for each field that has a problem.
 function findErrors({ person, equipment, problem, urgency, needBy }) {

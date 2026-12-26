@@ -147,6 +147,16 @@ function showCards(cards, countText, emptyText) {
   empty.hidden = cards.length > 0;
 }
 
+// Draws the page now. Draws it again if another tab changes something,
+// or if someone comes back to this page with the Back button.
+function keepFresh(draw) {
+  draw();
+  window.addEventListener('storage', draw);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) draw();
+  });
+}
+
 // Highlights the choice button that's on.
 function markChoice(buttons, isOn) {
   buttons.forEach((button) => button.setAttribute('aria-pressed', isOn(button)));
