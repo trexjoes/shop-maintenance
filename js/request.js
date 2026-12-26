@@ -1,37 +1,39 @@
 // The Request page: check the form, save it as a new job, then go to the Jobs page.
 const form = document.querySelector('#request-form');
-const equipmentBox = document.querySelector('#equipment');
-const fieldNames = ['person', 'equipment', 'problem', 'urgency', 'needBy'];
+const assetBox = document.querySelector('#asset');
+const fieldNames = ['person', 'asset', 'problem', 'urgency', 'needBy'];
 
-// Puts every piece of equipment in the drop-down, and keeps the one already picked.
-function fillEquipment() {
-  const current = equipmentBox.value;
-  equipmentBox.length = 1; // leaves only "Choose one"
-  [...loadEquipment()] // a copy, because sort changes the list it's used on
-    .sort((a, b) => a.name.localeCompare(b.name))
-    .forEach(({ id, name, location }) => {
-      addPiece(equipmentBox, 'option', `${name} (${location})`).value = id;
-    });
-  pickEquipment(current);
+// Puts every asset in the drop-down, sorted by kind, and keeps the one already picked.
+function fillAssets() {
+  const current = assetBox.value;
+  assetBox.querySelectorAll('optgroup').forEach((group) => group.remove());
+  Object.entries(assetTypes).forEach(([type, { title }]) => {
+    const group = addPiece(assetBox, 'optgroup', '');
+    group.label = title;
+    loadAssets()
+      .filter((item) => item.type === type)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(({ id, name, buildingId }) => {
+        const text = buildingId ? `${name} (${findAssetName(buildingId)})` : name;
+        addPiece(group, 'option', text).value = id;
+      });
+  });
+  assetBox.value = current;
+  if (assetBox.selectedIndex < 0) assetBox.value = '';
 }
 
-// Picks one, but only if it's really on the list.
-function pickEquipment(id) {
-  const isThere = [...equipmentBox.options].some(({ value }) => value === id);
-  equipmentBox.value = isThere ? id : '';
-}
+keepFresh(fillAssets);
 
-keepFresh(fillEquipment);
-
-// The Equipment page links here with the item picked, like request.html?equipment=3.
-const fromLink = new URLSearchParams(location.search).get('equipment');
-if (fromLink) pickEquipment(fromLink);
+// The Assets page links here with one picked, like request.html?asset=1003.
+const fromLink = Number(new URLSearchParams(location.search).get('asset'));
+const picked = loadAssets().find(({ asset }) => asset === fromLink);
+if (picked) assetBox.value = picked.id;
 
 // Gives back a message for each field that has a problem.
-function findErrors({ person, equipment, problem, urgency, needBy }) {
+function findErrors({ person, asset, problem, urgency, needBy }) {
   const errors = {};
   if (!person) errors.person = 'Type your name.';
-  if (!equipment) errors.equipment = 'Choose the equipment.';
+  if (!asset) errors.asset = 'Choose what needs fixing.';
   if (!problem) errors.problem = "Say what's wrong.";
   if (!urgency) errors.urgency = 'Choose how urgent it is.';
   if (!needBy) errors.needBy = 'Pick a date.';
@@ -40,8 +42,8 @@ function findErrors({ person, equipment, problem, urgency, needBy }) {
   return errors;
 }
 
-runForm(form, fieldNames, findErrors, ({ equipment, ...answers }) => {
-  const job = { ...answers, equipmentId: Number(equipment), id: Date.now(), doneOn: '' };
+runForm(form, fieldNames, findErrors, ({ asset, ...answers }) => {
+  const job = { ...answers, equipmentId: Number(asset), id: Date.now(), doneOn: '' };
   if (!saveJobs([...loadJobs(), job])) {
     showMessage("It didn't save", "This browser won't save it. Private browsing or full storage can cause that.");
     return;

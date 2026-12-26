@@ -287,7 +287,12 @@ button:focus-visible {
   transition: background-color 0.2s ease;
 }
 
-.tile:hover {
+.tile[aria-current="page"] {
+  background: var(--green);
+  color: #ffffff;
+}
+
+.tile:not([aria-current="page"]):hover {
   background: rgb(79 125 31 / 0.15);
 }
 
@@ -379,7 +384,7 @@ button:focus-visible {
   font-weight: 600;
 }
 
-/* ---------- Equipment page: the job history ---------- */
+/* ---------- Assets page: the job history ---------- */
 .cards details {
   margin: 0.75rem 0 0;
   box-shadow: none;
@@ -392,6 +397,208 @@ button:focus-visible {
 .history {
   margin: 0;
   padding-left: 1.25rem;
+}
+
+/* ---------- Assets page: the label pictures ---------- */
+.picture-field {
+  position: relative;
+}
+
+/* The plain file button is hidden. The big box below it does its job. */
+#photo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  opacity: 0;
+}
+
+.drop-box {
+  display: grid;
+  place-content: center;
+  min-height: 7rem;
+  margin: 0;
+  padding: 1rem;
+  border: 2px dashed var(--green);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  color: var(--green-dark);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.drop-box span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.drop-box:hover,
+.drop-box.ready {
+  background: rgb(79 125 31 / 0.15);
+}
+
+#photo:focus-visible + .drop-box {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+#pictures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#pictures img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 0.5rem;
+  background: var(--paper);
+  object-fit: contain;
+}
+
+#pictures button {
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--error);
+  background: transparent;
+  color: var(--error);
+}
+
+#pictures button:hover {
+  background: var(--error);
+  color: #ffffff;
+}
+
+#find {
+  margin-top: 1rem;
+}
+
+/* ---------- Assets page: what a search found ---------- */
+#found {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.found h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.found h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.125rem;
+}
+
+.found h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.found p {
+  margin: 0.25rem 0 0;
+}
+
+.found p,
+.found li {
+  overflow-wrap: anywhere;
+}
+
+.found ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found .plain {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.found .tasks li {
+  padding: 0.75rem 0;
+  border-top: 1px solid rgb(79 125 31 / 0.3);
+}
+
+.found .download {
+  display: inline-block;
+  margin-top: 0.75rem;
+  padding: 0.625rem 1rem;
+  border: 2px solid var(--green);
+  border-radius: 0.5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.found .download:hover {
+  background: var(--green);
+  color: #ffffff;
+}
+
+/* An open card takes the whole row, so there's room to read it. */
+.cards > li:has(> .found[open]) {
+  grid-column: 1 / -1;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* ---------- Asset tag page ---------- */
+#tag {
+  display: flex;
+  align-items: center;
+  gap: 0.125in;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1.5rem;
+  padding: 0.0625in 0.25in 0.0625in 0;
+  border: 1px solid #000000;
+  border-radius: 0.125in;
+  background: #ffffff;
+  color: #000000;
+  overflow: hidden;
+}
+
+#tag[hidden] {
+  display: none;
+}
+
+#tag svg {
+  flex: none;
+  width: 1.5in;
+}
+
+#tag p {
+  max-width: 1.75in;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#tag .tag-number {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+/* On paper, only the tag prints. */
+@media print {
+  body:has(#tag) {
+    background: #ffffff;
+  }
+
+  body:has(#tag) > :not(main),
+  main:has(#tag) > :not(#tag) {
+    display: none;
+  }
 }
 
 /* ---------- Messages at the top, like "Request sent" ---------- */

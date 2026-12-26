@@ -22,7 +22,7 @@ function renderJobs() {
   const search = searchBox.value.trim();
   const visible = jobs
     .filter(filters[activeFilter])
-    .filter((job) => matchesSearch(`${findEquipmentName(job.equipmentId)} ${job.problem}`, search))
+    .filter((job) => matchesSearch(`${findAssetName(job.equipmentId)} ${job.problem}`, search))
     .sort(soonestFirst);
 
   const kind = activeFilter === 'all' ? '' : `${activeFilter} `;
@@ -43,7 +43,7 @@ function makeCard(job) {
     card.querySelector('h2').after(addPiece(card, 'p', 'Just sent', 'tag'));
   }
   if (job.doneOn) {
-    addButton(card.querySelector('.actions'), 'Delete', findEquipmentName(job.equipmentId), () => {
+    addButton(card.querySelector('.actions'), 'Delete', findAssetName(job.equipmentId), () => {
       saveJobs(loadJobs().filter(({ id }) => id !== job.id));
       afterChange();
     }, 'delete');
@@ -56,7 +56,7 @@ function showSent() {
   const line = getLine();
   const job = line.find(({ id }) => id === justSent);
   if (!job) return;
-  showMessage('Request sent', `${findEquipmentName(job.equipmentId)}: ${job.problem}. ${describePlace(job.id)}, out of ${line.length} open jobs.`);
+  showMessage('Request sent', `${findAssetName(job.equipmentId)}: ${job.problem}. ${describePlace(job.id)}, out of ${line.length} open jobs.`);
 }
 
 function afterChange() {

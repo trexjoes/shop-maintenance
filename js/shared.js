@@ -35,16 +35,20 @@ function describeDue(needBy) {
 }
 
 // ---------- Sample data for a small shop ----------
-const sampleEquipment = [
-  { id: 1, name: 'Air compressor', location: 'Back wall', model: '' },
-  { id: 2, name: 'HVAC unit', location: 'Roof', model: '' },
-  { id: 3, name: 'Forklift', location: 'Loading dock', model: '' },
-  { id: 4, name: 'Table saw', location: 'Wood shop', model: '' },
-  { id: 5, name: 'Garage door', location: 'Bay 1', model: '' },
-  { id: 6, name: 'Shop vacuum', location: 'Wood shop', model: '' },
-  { id: 7, name: 'Fire extinguisher', location: 'Front door', model: '' },
+const sampleAssets = [
+  { id: 1, type: 'equipment', name: 'Air compressor', buildingId: 8, model: '' },
+  { id: 2, type: 'equipment', name: 'HVAC unit', buildingId: 8, model: '' },
+  { id: 3, type: 'equipment', name: 'Forklift', buildingId: 9, model: '' },
+  { id: 4, type: 'equipment', name: 'Table saw', buildingId: 8, model: '' },
+  { id: 5, type: 'equipment', name: 'Garage door', buildingId: 8, model: '' },
+  { id: 6, type: 'equipment', name: 'Shop vacuum', buildingId: 8, model: '' },
+  { id: 7, type: 'equipment', name: 'Fire extinguisher', buildingId: 9, model: '' },
+  { id: 8, type: 'building', name: 'Main shop', address: '' },
+  { id: 9, type: 'building', name: 'Warehouse', address: '' },
+  { id: 10, type: 'tool', name: 'Cordless drill', buildingId: 8, model: '' },
 ];
 
+// In a job, equipmentId is the id of any asset, a building or a tool too.
 const sampleJobs = [
   { id: 1, equipmentId: 1, problem: 'Leaking oil', urgency: 'Urgent', needBy: dayFromToday(-2), person: '', doneOn: '' },
   { id: 2, equipmentId: 2, problem: 'Change the filter', urgency: 'Normal', needBy: dayFromToday(-15), person: '', doneOn: '' },
@@ -76,12 +80,73 @@ function saveList(key, list) {
   }
 }
 
-const loadEquipment = () => loadList('shopEquipment', sampleEquipment);
-const saveEquipment = (list) => saveList('shopEquipment', list);
+// ---------- Assets ----------
+// The three kinds of assets, and the words each one uses on the page.
+const assetTypes = {
+  building: { title: 'Facilities and buildings', add: 'Add a building', example: 'Main shop' },
+  equipment: { title: 'Equipment', add: 'Add equipment', example: 'Forklift' },
+  tool: { title: 'Tools', add: 'Add a tool', example: 'Cordless drill' },
+};
+
+// True if two names match, even if the capitals are different.
+const isSame = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+// Older lists only had equipment, with the place typed on each one.
+// This turns every place into a real building. The old samples go in the main shop.
+function upgradeAssets(list) {
+  if (list.every(({ type }) => type)) return list;
+  const buildings = list.filter(({ type }) => type === 'building');
+  const getBuildingId = (name) => {
+    let building = buildings.find((other) => isSame(other.name, name));
+    if (!building) {
+      building = { id: 100 + list.length + buildings.length, type: 'building', name, address: '' };
+      buildings.push(building);
+    }
+    return building.id;
+  };
+  const others = list.filter(({ type }) => type !== 'building').map(({ location: place, ...item }) => (
+    item.type ? item : { ...item, type: 'equipment', buildingId: getBuildingId(item.id <= 7 || !place ? 'Main shop' : place) }
+  ));
+  return [...others, ...buildings];
+}
+
+// Every asset gets its own number, starting at 1001. A number is never used
+// again, even after a delete, because an old tag could still have it.
+function addAssetNumbers(list, lastUsed) {
+  let last = Math.max(lastUsed, ...list.map(({ asset = 0 }) => asset));
+  return list.map((item) => {
+    if (item.asset) return item;
+    last += 1;
+    return { ...item, asset: last };
+  });
+}
+
+function getLastAsset() {
+  try {
+    return Number(localStorage.getItem('shopLastAsset')) || 1000;
+  } catch {
+    return 1000;
+  }
+}
+
+const loadAssets = () => addAssetNumbers(upgradeAssets(loadList('shopEquipment', sampleAssets)), getLastAsset());
+
+function saveAssets(list) {
+  const lastUsed = Math.max(getLastAsset(), ...loadAssets().map(({ asset }) => asset));
+  const numbered = addAssetNumbers(list, lastUsed);
+  saveList('shopLastAsset', Math.max(lastUsed, ...numbered.map(({ asset }) => asset)));
+  return saveList('shopEquipment', numbered);
+}
+
+function findAssetName(id) {
+  const match = loadAssets().find((item) => item.id === id);
+  return match ? match.name : 'Not on the list anymore';
+}
+
+// ---------- Jobs ----------
 const loadJobs = () => loadList('shopJobs', sampleJobs);
 const saveJobs = (list) => saveList('shopJobs', list);
 
-// ---------- Jobs ----------
 const isOpen = (job) => !job.doneOn;
 const isOverdue = (job) => isOpen(job) && job.needBy < dayFromToday(0);
 const soonestFirst = (a, b) => a.needBy.localeCompare(b.needBy);
@@ -93,11 +158,6 @@ const getLine = () => loadJobs().filter(isOpen).sort(soonestFirst);
 function describePlace(id) {
   const place = getLine().findIndex((job) => job.id === id) + 1;
   return place === 1 ? 'Next in line' : `Number ${place} in line`;
-}
-
-function findEquipmentName(id) {
-  const match = loadEquipment().find((item) => item.id === id);
-  return match ? match.name : 'Equipment not on the list';
 }
 
 // Marks a job done today, or opens it again.
@@ -128,7 +188,7 @@ function addButton(parent, text, label, onClick, className = '') {
 // afterChange is what the page should do once the job changes.
 function makeJobCard(job, afterChange) {
   const { id, equipmentId, problem, urgency, needBy, person, doneOn } = job;
-  const name = findEquipmentName(equipmentId);
+  const name = findAssetName(equipmentId);
   const card = document.createElement('li');
   if (doneOn) card.className = 'done';
   else if (isOverdue(job)) card.className = 'overdue';
@@ -211,6 +271,37 @@ function clearForm(form, names) {
     box.removeAttribute('aria-invalid');
     box.parentElement.classList.remove('good', 'bad');
   });
+}
+
+// The live site needs the shop's code to search. This browser remembers it.
+function loadShopCode() {
+  try {
+    return localStorage.getItem('shopCode') || '';
+  } catch {
+    return '';
+  }
+}
+
+// Asks our own server for help. The server is what talks to the AI.
+async function askServer(address, question) {
+  let response;
+  try {
+    response = await fetch(address, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...question, shopCode: loadShopCode() }),
+      signal: AbortSignal.timeout(150000),
+    });
+  } catch {
+    throw new Error("Couldn't reach the server. Check the internet and try again.");
+  }
+  const answer = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const problem = new Error(answer.error || "That isn't working right now. Try again.");
+    problem.needsCode = response.status === 401;
+    throw problem;
+  }
+  return answer;
 }
 
 // Runs a form: stops the page reload, checks every field, then either

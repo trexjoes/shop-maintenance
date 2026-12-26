@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assets | Shop Maintenance</title>
+  <link rel="stylesheet" href="css/styles.css?v=4">
+  <script src="js/shared.js?v=4" defer></script>
+  <script src="js/photo.js?v=4" defer></script>
+  <script src="js/details.js?v=4" defer></script>
+  <script src="js/search.js?v=4" defer></script>
+  <script src="js/assets.js?v=4" defer></script>
+</head>
+<body>
+  <header>
+    <p class="site-name">Shop Maintenance</p>
+    <nav aria-label="Pages">
+      <a href="index.html">Home</a>
+      <a href="assets.html" aria-current="page">Assets</a>
+      <a href="jobs.html">Jobs</a>
+      <a href="request.html">Request</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Assets</h1>
+    <p class="intro">Everything the shop takes care of.</p>
+
+    <div class="tiles">
+      <a class="tile" data-type="building" href="assets.html?type=building"><strong>0</strong> Facility / Building</a>
+      <a class="tile" data-type="equipment" href="assets.html?type=equipment"><strong>0</strong> Equipment</a>
+      <a class="tile" data-type="tool" href="assets.html?type=tool"><strong>0</strong> Tools</a>
+    </div>
+
+    <details id="add-box" hidden>
+      <summary id="add-title">Add one</summary>
+      <form id="building-form" novalidate hidden>
+        <div class="field">
+          <label for="buildingName">What's it called?</label>
+          <input type="text" id="buildingName" maxlength="80" autocomplete="off" aria-describedby="buildingName-error">
+          <p class="error" id="buildingName-error"></p>
+        </div>
+        <div class="field">
+          <label for="address">Address (if you want)</label>
+          <input type="text" id="address" maxlength="160" autocomplete="off" aria-describedby="address-error">
+          <p class="error" id="address-error"></p>
+        </div>
+        <button type="submit">Add a building</button>
+      </form>
+      <form id="asset-form" novalidate hidden>
+        <div class="field picture-field">
+          <input type="file" id="photo" accept="image/*,.heic,.heif" multiple aria-describedby="photo-hint photo-error">
+          <label class="drop-box" for="photo">Add pictures of the labels <span>Click to pick them, or drop them here</span></label>
+          <p class="hint" id="photo-hint">Not sure which label matters? Take them all, with all four edges showing.</p>
+          <p class="hint" id="photo-status" role="status"></p>
+          <p class="error" id="photo-error" role="alert"></p>
+          <ul id="pictures" aria-label="Pictures added"></ul>
+          <div id="code-box" hidden>
+            <label for="shop-code">Shop code</label>
+            <input type="text" id="shop-code" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="find-error">
+          </div>
+          <button type="button" id="find">Search</button>
+          <p class="hint" id="find-status" role="status"></p>
+          <p class="error" id="find-error" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="item">What is it?</label>
+          <input type="text" id="item" maxlength="80" autocomplete="off" aria-describedby="item-error">
+          <p class="error" id="item-error"></p>
+        </div>
+        <div class="field">
+          <label for="building">Which building is it in?</label>
+          <select id="building" aria-describedby="building-hint building-error">
+            <option value="">Choose one</option>
+          </select>
+          <p class="hint" id="building-hint">Not on the list? <a href="assets.html?type=building#add" target="_blank">Add the building first.</a></p>
+          <p class="error" id="building-error"></p>
+        </div>
+        <div class="field">
+          <label for="model">Make and model (if you know it)</label>
+          <input type="text" id="model" maxlength="80" autocomplete="off" aria-describedby="model-error">
+          <p class="error" id="model-error"></p>
+        </div>
+        <div class="field">
+          <label for="serial">Serial number (if you know it)</label>
+          <input type="text" id="serial" maxlength="80" autocomplete="off" aria-describedby="serial-error">
+          <p class="error" id="serial-error"></p>
+        </div>
+        <div class="field found" id="found" hidden></div>
+        <button type="submit">Add it</button>
+      </form>
+    </details>
+
+    <section id="list" aria-label="List">
+      <label for="search">Find one on the list</label>
+      <input type="search" id="search" maxlength="80" placeholder="Forklift" autocomplete="off">
+      <p class="count" role="status" tabindex="-1"></p>
+      <p class="empty" hidden></p>
+      <ul class="cards"></ul>
+    </section>
+
+    <p class="note">This is a class project. It starts with sample assets and jobs. Your list stays in this browser. Pictures and model numbers only go to OpenAI, and only when you click Search.</p>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 Joe Volz</p>
+  </footer>
+</body>
+</html>
