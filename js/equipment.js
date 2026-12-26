@@ -2,7 +2,7 @@
 const form = document.querySelector('#equipment-form');
 const addBox = document.querySelector('#add-box');
 const searchBox = document.querySelector('#search');
-const fieldNames = ['name', 'location', 'model'];
+const fieldNames = ['item', 'location', 'model'];
 
 function renderEquipment() {
   const equipment = loadEquipment();
@@ -57,21 +57,21 @@ function afterChange() {
 }
 
 // The same thing in the same place is a duplicate, even if the capitals differ.
-function findErrors({ name, location }) {
+function findErrors({ item, location }) {
   const errors = {};
   const same = (a, b) => a.toLowerCase() === b.toLowerCase();
-  if (!name) errors.name = 'Type what it is.';
-  else if (loadEquipment().some((item) => same(item.name, name) && same(item.location, location))) {
-    errors.name = 'That one is already on the list.';
+  if (!item) errors.item = 'Type what it is.';
+  else if (loadEquipment().some((other) => same(other.name, item) && same(other.location, location))) {
+    errors.item = 'That one is already on the list.';
   }
   if (!location) errors.location = 'Type where it is.';
   return errors;
 }
 
-runForm(form, fieldNames, findErrors, (answers) => {
-  const saved = saveEquipment([...loadEquipment(), { ...answers, id: Date.now() }]);
+runForm(form, fieldNames, findErrors, ({ item, location, model }) => {
+  const saved = saveEquipment([...loadEquipment(), { id: Date.now(), name: item, location, model }]);
   if (!saved) {
-    markField('name', "This browser won't save it. Private browsing or full storage can cause that.");
+    markField('item', "This browser won't save it. Private browsing or full storage can cause that.");
     return;
   }
   clearForm(form, fieldNames);

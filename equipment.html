@@ -27,18 +27,18 @@
       <summary>Add equipment</summary>
       <form id="equipment-form" novalidate>
         <div class="field">
-          <label for="name">What is it?</label>
-          <input type="text" id="name" maxlength="80" aria-describedby="name-error">
-          <p class="error" id="name-error"></p>
+          <label for="item">What is it?</label>
+          <input type="text" id="item" maxlength="80" autocomplete="off" aria-describedby="item-error">
+          <p class="error" id="item-error"></p>
         </div>
         <div class="field">
           <label for="location">Where is it?</label>
-          <input type="text" id="location" maxlength="80" aria-describedby="location-error">
+          <input type="text" id="location" maxlength="80" autocomplete="off" aria-describedby="location-error">
           <p class="error" id="location-error"></p>
         </div>
         <div class="field">
           <label for="model">Make and model (if you know it)</label>
-          <input type="text" id="model" maxlength="80" aria-describedby="model-error">
+          <input type="text" id="model" maxlength="80" autocomplete="off" aria-describedby="model-error">
           <p class="error" id="model-error"></p>
         </div>
         <button type="submit">Add equipment</button>
