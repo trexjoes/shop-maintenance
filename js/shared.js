@@ -86,6 +86,15 @@ const isOpen = (job) => !job.doneOn;
 const isOverdue = (job) => isOpen(job) && job.needBy < dayFromToday(0);
 const soonestFirst = (a, b) => a.needBy.localeCompare(b.needBy);
 
+// The open jobs in the order they come up. The first one is next.
+const getLine = () => loadJobs().filter(isOpen).sort(soonestFirst);
+
+// Says where a job is, like "Next in line" or "Number 2 in line".
+function describePlace(id) {
+  const place = getLine().findIndex((job) => job.id === id) + 1;
+  return place === 1 ? 'Next in line' : `Number ${place} in line`;
+}
+
 function findEquipmentName(id) {
   const match = loadEquipment().find((item) => item.id === id);
   return match ? match.name : 'Equipment not on the list';
@@ -124,6 +133,7 @@ function makeJobCard(job, afterChange) {
   if (doneOn) card.className = 'done';
   else if (isOverdue(job)) card.className = 'overdue';
 
+  if (!doneOn) addPiece(card, 'p', describePlace(id), 'place');
   addPiece(card, 'h2', name);
   addPiece(card, 'p', problem);
   addPiece(card, 'p', doneOn ? `Done ${formatDate(doneOn)}` : `${describeDue(needBy)} (${formatDate(needBy)})`, 'when');

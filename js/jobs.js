@@ -53,11 +53,10 @@ function makeCard(job) {
 
 // Tells someone their request went in, and where it is in line.
 function showSent() {
-  const line = loadJobs().filter(isOpen).sort(soonestFirst);
-  const place = line.findIndex(({ id }) => id === justSent);
-  if (place < 0) return;
-  const { equipmentId, problem } = line[place];
-  showMessage('Request sent', `${findEquipmentName(equipmentId)}: ${problem}. It's number ${place + 1} in line, out of ${line.length} open jobs. The soonest due goes first.`);
+  const line = getLine();
+  const job = line.find(({ id }) => id === justSent);
+  if (!job) return;
+  showMessage('Request sent', `${findEquipmentName(job.equipmentId)}: ${job.problem}. ${describePlace(job.id)}, out of ${line.length} open jobs.`);
 }
 
 function afterChange() {

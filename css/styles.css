@@ -416,6 +416,13 @@ button:focus-visible {
   margin: 0.25rem 0 0;
 }
 
+/* ---------- A job's place in line ---------- */
+.cards .place {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
 /* ---------- A request that was just sent ---------- */
 .cards > li.new {
   outline: 3px solid var(--green);
