@@ -37,7 +37,7 @@ class CheckEveryStop(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(request, response, code, message, headers, new_link)
 
 
-def open_manual(pdf):
+def open_manual(pdf, biggest=BIGGEST_MANUAL):
     """Opens the manual and makes sure it really is a PDF."""
     if not is_public(pdf):
         raise OSError('unsafe link')
@@ -45,7 +45,7 @@ def open_manual(pdf):
     response = urllib.request.build_opener(CheckEveryStop).open(request, timeout=30)
     start = response.read(5)
     size = response.headers.get('Content-Length')
-    too_big = int(size) > BIGGEST_MANUAL if size else ON_VERCEL
+    too_big = int(size) > biggest if size else ON_VERCEL
     if start != b'%PDF-' or too_big:
         response.close()
         raise OSError('not a PDF')

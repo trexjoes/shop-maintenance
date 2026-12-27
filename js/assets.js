@@ -86,7 +86,7 @@ function makeCard(item) {
   }
 
   const label = details?.label;
-  if (details?.manual || label?.made || label?.power || label?.specs?.length > 0) {
+  if (details?.manual || details?.forSale || label?.made || label?.power || label?.specs?.length > 0) {
     const box = addPiece(card, 'details', '', 'found');
     addPiece(box, 'summary', details.manual ? 'Manual and maintenance' : 'More from the label');
     box.open = asset === scanned;

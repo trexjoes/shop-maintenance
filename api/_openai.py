@@ -23,6 +23,10 @@ class Problem(Exception):
         self.message = message
 
 
+class BadFile(Problem):
+    """OpenAI couldn't open the file we sent it to."""
+
+
 def ask_openai(content, answer_shape, trouble, timeout=80, **extras):
     """Sends a question to OpenAI. Gives back the answer and OpenAI's whole reply."""
     key = os.environ.get('OPENAI_API_KEY', '').strip()
@@ -61,7 +65,7 @@ def ask_openai(content, answer_shape, trouble, timeout=80, **extras):
             raise Problem(502, "The OpenAI key isn't working.")
         if error.code == 429:
             raise Problem(502, 'OpenAI is too busy, or the credits ran out. Try again in a minute.')
-        raise Problem(502, trouble)
+        raise (BadFile if error.code == 400 else Problem)(502, trouble)
     except (OSError, ValueError, AttributeError, TypeError) as error:
         print('OpenAI trouble:', type(error).__name__)
         raise Problem(502, trouble)

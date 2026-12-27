@@ -26,9 +26,14 @@ function showLabel(parent, { maker, model, made, power, specs = [] }) {
   addList(parent, 'Also on the label', [...lines, ...specs]);
 }
 
+const fitWords = {
+  series: 'This manual covers the whole series, so check that it fits yours.',
+  similar: "It couldn't use a manual for this exact one. This is for similar equipment, so check it before you go by it.",
+};
+
 // The add form only says it found the manual, to keep that screen simple.
 // The saved card has the links to open it and download it.
-function showManual(parent, { title, pdf, page, seal, fromMaker, note }, model, isSaved) {
+function showManual(parent, { title, pdf, page, seal, fit, fromMaker, note }, model, isSaved) {
   addPiece(parent, 'h3', 'Manual');
   const line = addPiece(parent, 'p', '');
   if (!isSaved) {
@@ -40,6 +45,7 @@ function showManual(parent, { title, pdf, page, seal, fromMaker, note }, model, 
       addLink(line, new URL(page).hostname.replace('www.', ''), page);
     }
   }
+  if (fitWords[fit]) addPiece(parent, 'p', fitWords[fit], 'heads-up');
   if (note) addPiece(parent, 'p', note);
   else if (!fromMaker) addPiece(parent, 'p', "This one isn't from the maker's own site.");
 
@@ -50,8 +56,8 @@ function showManual(parent, { title, pdf, page, seal, fromMaker, note }, model, 
   }
 }
 
-function showCare(parent, { covers, tasks, safety, parts, warranty }, noModel) {
-  if (!covers && !noModel) addPiece(parent, 'p', "This manual doesn't name your exact model, so check it first.", 'error');
+function showCare(parent, { covers, tasks, safety, parts, warranty }, fit) {
+  if (!covers && !fitWords[fit]) addPiece(parent, 'p', "This manual doesn't name your exact model, so check it first.", 'error');
   addList(parent, 'Before you work on it', safety);
 
   addPiece(parent, 'h3', 'Maintenance');
@@ -70,13 +76,26 @@ function showCare(parent, { covers, tasks, safety, parts, warranty }, noModel) {
   if (warranty) addList(parent, 'Warranty', [warranty]);
 }
 
+// A better manual that wouldn't open for the search. A person can still try it.
+function showCloser(parent, { title, pdf }, isSaved) {
+  const line = addPiece(parent, 'p', `A better match wouldn't open for the search${isSaved ? '. Try it yourself: ' : `: ${title}`}`);
+  if (isSaved) addLink(line, title || 'Open it', pdf);
+}
+
+// Some makers only sell the manual. The saved card has the link.
+function showForSale(parent, forSale, isSaved) {
+  const line = addPiece(parent, 'p', 'The maker sells the manual for this one.');
+  if (!isSaved) return;
+  line.append(' ');
+  addLink(line, 'See it on their site', forSale);
+}
+
 // Shows whatever we have. A piece that wasn't found is left out.
-function showDetails(parent, { label, manual, care, model, noModel }, isSaved) {
-  if (noModel) {
-    const next = manual ? ' This is the closest manual it could find, so check it first.' : '';
-    addPiece(parent, 'p', `The label has no model number on it.${next}`, 'heads-up');
-  }
+function showDetails(parent, { label, manual, closer, care, model, noModel, forSale }, isSaved) {
+  if (noModel) addPiece(parent, 'p', 'The label has no model number on it.', 'heads-up');
   if (label) showLabel(parent, label);
   if (manual) showManual(parent, manual, model, isSaved);
-  if (care) showCare(parent, care, noModel);
+  if (closer) showCloser(parent, closer, isSaved);
+  if (forSale) showForSale(parent, forSale, isSaved);
+  if (care) showCare(parent, care, manual?.fit);
 }

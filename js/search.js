@@ -60,6 +60,30 @@ function askForCode() {
   shopCode.focus();
 }
 
+// Tries the manuals in order, best one first, and stops at the first one that works.
+// If none of them lists any maintenance, it keeps the best one it could open.
+async function readBestManual(manuals, specs, ask) {
+  let closed = null; // the best one that wouldn't open
+  for (const [index, manual] of manuals.entries()) {
+    const status = index === 0 ? 'Reading the manual...' : 'That one was no good. Trying another manual...';
+    try {
+      const care = await ask(status, '/api/maintenance', { model: found.model, pdf: manual.pdf, specs });
+      const works = care.sameKind && care.tasks.length > 0;
+      if (works || (care.sameKind && !found.manual)) Object.assign(found, { manual, care });
+      if (works) break;
+    } catch (error) {
+      if (error.message === 'changed' || error.needsCode) throw error;
+      closed ??= { manual, error };
+    }
+  }
+  if (closed && !found.manual) { // keep the link, so a person can still open it
+    found.manual = closed.manual;
+    showFound();
+    throw closed.error;
+  }
+  if (closed && closed.manual.fit !== 'similar' && found.manual.fit === 'similar') found.closer = closed.manual;
+}
+
 async function runSearch() {
   clearSearch();
   const thisSearch = searchNumber;
@@ -94,32 +118,28 @@ async function runSearch() {
       showFound();
     }
 
-    // Some labels have no model number at all. Then it searches with everything else on the label.
+    // Searches with every clue there is. Old equipment may only have a few.
     const kind = kindBox.value.trim();
     const typedModel = modelBox.value.trim();
-    const noModel = !typedModel && Boolean(label.modelBlank);
-    if (!typedModel && !noModel) {
-      throw new Error(label.help || "Couldn't find a model number. Try a picture of another label.");
+    const typedOver = typedModel && typedModel !== filledIn.model; // then the label doesn't count
+    const { maker = '', names = [], power, specs = [], made, serial, modelBlank, help } = typedOver ? {} : label ?? {};
+    if (!typedModel && names.length === 0 && !modelBlank) {
+      throw new Error(help || "Couldn't find anything to search with. Try a picture of another label.");
     }
-    if (label?.help) searchError.textContent = label.help;
-    const model = typedModel || `${label.maker} ${kind}`.trim();
-    const extra = noModel ? { maker: label.maker, specs: [label.power, ...label.specs].filter(Boolean) } : {};
-    if (noModel) {
-      found.noModel = true;
-      showFound();
-    }
+    const facts = [power, ...specs].filter(Boolean);
+    const clues = { kind, model: typedModel, maker, names, specs: facts, made, serial };
+    const { manuals, forSale } = await ask('Looking for the manual. This can take a minute...', '/api/manual', clues);
 
-    const manual = await ask('Looking for the manual...', '/api/manual', { kind, model: typedModel, ...extra });
-    if (!manual.pdf) {
-      throw new Error(noModel
-        ? "Couldn't find a manual that fits. You can still add it, and it keeps what's on the label."
-        : manual.note || "Couldn't find a manual for that model. Check the number and try again.");
+    Object.assign(found, {
+      model: typedModel || `${maker} ${kind}`.trim(),
+      noModel: !typedModel && Boolean(modelBlank),
+      forSale,
+    });
+    await readBestManual(manuals, [...names, ...facts], ask);
+    showFound();
+    if (!found.manual) {
+      throw new Error("Couldn't find a manual for this one. You can still add it, and it keeps what's on the label.");
     }
-    Object.assign(found, { manual, model });
-    showFound();
-
-    found.care = await ask('Reading the manual...', '/api/maintenance', { model, pdf: manual.pdf, specs: extra.specs });
-    showFound();
     searchStatus.textContent = 'Done. Check everything before you add it.';
   } catch (error) {
     if (thisSearch !== searchNumber) return;
