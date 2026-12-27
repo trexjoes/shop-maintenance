@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 170" fill="#4d6e32">
+  <defs>
+    <g id="up">
+      <path d="M4 14C30 13 52 21 71 33L73 26L78 35C88 49 99 66 108 79C112 78 116 75 119 72L101 54C115 58 126 64 132 71C146 75 158 79 172 85C157 87 144 87 132 84C128 86 125 89 121 91C114 98 98 102 85 100L57 114L54 111L77 98L58 105L56 102L76 92C68 72 48 40 4 14Z"/>
+      <path d="M111 81C117 62 127 44 139 31L137 23L145 27C160 16 178 9 198 6C178 20 158 38 147 55C139 66 129 73 120 80Z"/>
+    </g>
+    <g id="glide">
+      <path d="M2 62C28 54 50 53 70 60L71 53L77 61C88 68 99 74 108 80C112 79 116 76 119 73L101 56C115 60 126 65 132 72C146 76 158 80 172 86C157 88 144 88 132 85C128 87 125 90 121 92C114 99 98 103 85 101L57 115L54 112L77 99L58 106L56 103L76 95C62 82 40 70 2 62Z"/>
+      <path d="M111 82C120 66 132 54 146 47L145 40L152 45C168 40 184 40 199 44C180 50 162 58 150 66C141 73 130 77 120 81Z"/>
+    </g>
+  </defs>
+  <use href="#up" transform="translate(300 18) scale(.62) rotate(-6 100 60)"/>
+  <use href="#glide" transform="translate(176 62) scale(.46) rotate(-10 100 60)"/>
+  <use href="#up" transform="translate(436 78) scale(.36) rotate(2 100 60)"/>
+  <use href="#glide" transform="translate(74 12) scale(.34) rotate(-4 100 60)"/>
+  <use href="#up" transform="translate(20 96) scale(.28) rotate(-8 100 60)"/>
+</svg>
