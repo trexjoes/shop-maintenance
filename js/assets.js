@@ -85,7 +85,8 @@ function makeCard(item) {
     });
   }
 
-  if (details?.manual || details?.label?.made || details?.label?.power) {
+  const label = details?.label;
+  if (details?.manual || label?.made || label?.power || label?.specs?.length > 0) {
     const box = addPiece(card, 'details', '', 'found');
     addPiece(box, 'summary', details.manual ? 'Manual and maintenance' : 'More from the label');
     box.open = asset === scanned;

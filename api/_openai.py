@@ -93,6 +93,12 @@ def tidy(text, longest=200):
     return ' '.join(text.split())[:longest]
 
 
+def tidy_list(lines, most=8, longest=100):
+    """The same for a list of short lines."""
+    lines = lines[:most] if isinstance(lines, list) else []
+    return [tidy(line, longest) for line in lines if isinstance(line, str) and tidy(line)]
+
+
 def answer_page(page, work):
     """Reads what the page sent, does the work, and sends back the answer."""
     try:

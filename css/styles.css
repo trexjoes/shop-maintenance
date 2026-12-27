@@ -602,6 +602,10 @@ button:focus-visible {
   font-size: 1.25rem;
 }
 
+.found .heads-up {
+  font-weight: 600;
+}
+
 .found h3 {
   margin: 1.25rem 0 0.25rem;
   font-size: 1.125rem;

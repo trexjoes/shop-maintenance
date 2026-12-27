@@ -94,16 +94,31 @@ async function runSearch() {
       showFound();
     }
 
-    const model = modelBox.value.trim();
-    if (!model) throw new Error(label.help || "Couldn't find a model number. Try a picture of another label.");
+    // Some labels have no model number at all. Then it searches with everything else on the label.
+    const kind = kindBox.value.trim();
+    const typedModel = modelBox.value.trim();
+    const noModel = !typedModel && Boolean(label.modelBlank);
+    if (!typedModel && !noModel) {
+      throw new Error(label.help || "Couldn't find a model number. Try a picture of another label.");
+    }
     if (label?.help) searchError.textContent = label.help;
+    const model = typedModel || `${label.maker} ${kind}`.trim();
+    const extra = noModel ? { maker: label.maker, specs: [label.power, ...label.specs].filter(Boolean) } : {};
+    if (noModel) {
+      found.noModel = true;
+      showFound();
+    }
 
-    const manual = await ask('Looking for the manual...', '/api/manual', { kind: kindBox.value.trim(), model });
-    if (!manual.pdf) throw new Error(manual.note || "Couldn't find a manual for that model. Check the number and try again.");
+    const manual = await ask('Looking for the manual...', '/api/manual', { kind, model: typedModel, ...extra });
+    if (!manual.pdf) {
+      throw new Error(noModel
+        ? "Couldn't find a manual that fits. You can still add it, and it keeps what's on the label."
+        : manual.note || "Couldn't find a manual for that model. Check the number and try again.");
+    }
     Object.assign(found, { manual, model });
     showFound();
 
-    found.care = await ask('Reading the manual...', '/api/maintenance', { model, pdf: manual.pdf });
+    found.care = await ask('Reading the manual...', '/api/maintenance', { model, pdf: manual.pdf, specs: extra.specs });
     showFound();
     searchStatus.textContent = 'Done. Check everything before you add it.';
   } catch (error) {

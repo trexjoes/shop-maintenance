@@ -18,11 +18,12 @@ function addList(parent, heading, lines) {
 
 const withPage = (text, page) => (page ? `${text} (Page ${page})` : text);
 
-function showLabel(parent, { made, power }) {
+function showLabel(parent, { maker, model, made, power, specs = [] }) {
   const lines = [];
+  if (maker && !model) lines.push(`Maker: ${maker}`);
   if (made) lines.push(`Made: ${made}`);
   if (power) lines.push(`Power: ${power}`);
-  addList(parent, 'Also on the label', lines);
+  addList(parent, 'Also on the label', [...lines, ...specs]);
 }
 
 // The add form only says it found the manual, to keep that screen simple.
@@ -49,8 +50,8 @@ function showManual(parent, { title, pdf, page, seal, fromMaker, note }, model, 
   }
 }
 
-function showCare(parent, { covers, tasks, safety, parts, warranty }) {
-  if (!covers) addPiece(parent, 'p', "This manual doesn't name your exact model, so check it first.", 'error');
+function showCare(parent, { covers, tasks, safety, parts, warranty }, noModel) {
+  if (!covers && !noModel) addPiece(parent, 'p', "This manual doesn't name your exact model, so check it first.", 'error');
   addList(parent, 'Before you work on it', safety);
 
   addPiece(parent, 'h3', 'Maintenance');
@@ -70,8 +71,12 @@ function showCare(parent, { covers, tasks, safety, parts, warranty }) {
 }
 
 // Shows whatever we have. A piece that wasn't found is left out.
-function showDetails(parent, { label, manual, care, model }, isSaved) {
+function showDetails(parent, { label, manual, care, model, noModel }, isSaved) {
+  if (noModel) {
+    const next = manual ? ' This is the closest manual it could find, so check it first.' : '';
+    addPiece(parent, 'p', `The label has no model number on it.${next}`, 'heads-up');
+  }
   if (label) showLabel(parent, label);
   if (manual) showManual(parent, manual, model, isSaved);
-  if (care) showCare(parent, care);
+  if (care) showCare(parent, care, noModel);
 }
