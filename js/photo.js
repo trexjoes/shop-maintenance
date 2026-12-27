@@ -91,6 +91,7 @@ function renderPictures() {
     addButton(item, 'Remove', name, () => {
       labelPictures = labelPictures.filter((other, otherPlace) => otherPlace !== place);
       photoError.textContent = '';
+      clearFilledIn(labelPictures.length === 0); // no pictures left, so start over
       renderPictures();
       photoBox.focus();
     });

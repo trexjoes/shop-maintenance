@@ -26,6 +26,17 @@ function fillBox(name, text) {
   box.dispatchEvent(new Event('input', { bubbles: true })); // checks the box again
 }
 
+// Empties the boxes the AI filled in, so one machine's info can't end up on the next one.
+// Anything a person typed or fixed stays, unless it's starting over.
+function clearFilledIn(startingOver = false) {
+  for (const [name, text] of Object.entries(filledIn)) {
+    const box = document.getElementById(name);
+    if (box.value !== text && !startingOver) continue;
+    box.value = '';
+    delete filledIn[name];
+  }
+}
+
 function showFound() {
   resultBox.replaceChildren();
   addPiece(resultBox, 'h2', 'What it found');
@@ -182,6 +193,7 @@ async function runSearch() {
     const label = pictures.length > 0 ? lastRead.label : null;
     found = { label };
     if (label) {
+      clearFilledIn();
       fillBox('item', label.kind);
       if (label.model) fillBox('model', `${label.maker} ${label.model}`.trim());
       fillBox('serial', label.serial);
