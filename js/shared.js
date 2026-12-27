@@ -282,16 +282,30 @@ function loadShopCode() {
   }
 }
 
+// Sends a question to our server. A phone can drop the connection, so if it
+// doesn't get through, this waits a second and tries one more time.
+async function sendQuestion(address, question) {
+  const body = JSON.stringify({ ...question, shopCode: loadShopCode() });
+  const send = () => fetch(address, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    signal: AbortSignal.timeout(150000),
+  });
+  try {
+    return await send();
+  } catch (error) {
+    if (error.name === 'TimeoutError') throw error; // it already waited long enough
+    await new Promise((done) => setTimeout(done, 1000));
+    return send();
+  }
+}
+
 // Asks our own server for help. The server is what talks to the AI.
 async function askServer(address, question) {
   let response;
   try {
-    response = await fetch(address, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...question, shopCode: loadShopCode() }),
-      signal: AbortSignal.timeout(150000),
-    });
+    response = await sendQuestion(address, question);
   } catch {
     throw new Error("Couldn't reach the server. Check the internet and try again.");
   }
