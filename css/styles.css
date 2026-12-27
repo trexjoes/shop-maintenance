@@ -480,6 +480,28 @@ button:focus-visible {
   margin-top: 1rem;
 }
 
+/* The T-Rex who fights with a giant manual while it searches. The picture is a flip
+   book: 20 drawings side by side, and we slide over one drawing at a time. */
+#rex {
+  width: 200px;
+  height: 158px;
+  margin: 1.25rem auto 0;
+  background: url("../images/rex-manual.webp") 0 0 / auto 100%;
+  animation: rex-manual 2.4s steps(20) infinite;
+}
+
+@keyframes rex-manual {
+  to { background-position-x: -4000px; }
+}
+
+/* The words under him are bigger while he works */
+#rex:not([hidden]) + #find-status {
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 /* ---------- Assets page: what a search found ---------- */
 #found {
   padding: 1rem;
@@ -649,5 +671,6 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

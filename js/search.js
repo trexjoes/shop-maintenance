@@ -2,6 +2,7 @@
 // fills in the boxes, finds the manual online, and lists the maintenance in it.
 const searchButton = document.querySelector('#find');
 const searchStatus = document.querySelector('#find-status');
+const busyRex = document.querySelector('#rex');
 const searchError = document.querySelector('#find-error');
 const resultBox = document.querySelector('#found');
 const addAssetButton = document.querySelector('#asset-form [type="submit"]');
@@ -34,10 +35,11 @@ function showFound() {
   resultBox.hidden = resultBox.children.length === 1; // only the heading
 }
 
-// While it's searching, both buttons wait, so nothing gets added half done.
+// While it's searching, the T-Rex shows up and both buttons wait, so nothing gets added half done.
 function setBusy(busy) {
   searchButton.disabled = busy;
   addAssetButton.disabled = busy;
+  busyRex.hidden = !busy;
 }
 
 // Stops any search that's running and clears what it showed.
