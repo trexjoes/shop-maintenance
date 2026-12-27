@@ -1,0 +1,2 @@
+# Saves the little files that count free searches.
+vercel-blob==0.6.6

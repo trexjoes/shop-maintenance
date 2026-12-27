@@ -313,6 +313,8 @@ async function askServer(address, question) {
   if (!response.ok) {
     const problem = new Error(answer.error || "That isn't working right now. Try again.");
     problem.needsCode = response.status === 401;
+    problem.pass = answer.pass;
+    problem.left = answer.left;
     throw problem;
   }
   return answer;

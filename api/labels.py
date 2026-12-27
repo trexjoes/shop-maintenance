@@ -4,7 +4,8 @@ import sys
 from http.server import BaseHTTPRequestHandler
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _openai import Problem, answer_page, ask_openai, tidy, tidy_list
+from _door import answer_page
+from _openai import Problem, ask_openai, tidy, tidy_list
 
 MOST_PICTURES = 10
 TURNS = {'top': 0, 'right': 270, 'bottom': 180, 'left': 90}  # how far to turn it to read it

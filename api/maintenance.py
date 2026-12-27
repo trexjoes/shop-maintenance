@@ -6,7 +6,8 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _openai import BadFile, Problem, answer_page, ask_openai, tidy, tidy_list
+from _door import answer_page
+from _openai import BadFile, Problem, ask_openai, tidy, tidy_list
 from download import open_manual
 from manual import as_list, safe_link
 

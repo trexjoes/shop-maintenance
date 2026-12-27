@@ -8,7 +8,8 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(__file__))
-from _openai import Problem, answer_page, ask_openai, make_seal, tidy, tidy_list
+from _door import answer_page
+from _openai import Problem, ask_openai, make_seal, tidy, tidy_list
 
 MOST_MANUALS = 5
 FITS = ['exact', 'series', 'similar']

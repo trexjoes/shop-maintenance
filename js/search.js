@@ -139,6 +139,13 @@ function pickManual() {
   if (isStandIn(closer) || !isStandIn(manual)) delete found.closer;
 }
 
+// Tells people without the shop code how many free searches they have left.
+function sayLeft(left) {
+  if (left === undefined) return '';
+  if (left === 0) return 'That was your last free search.';
+  return `You have ${left} free search${left === 1 ? '' : 'es'} left.`;
+}
+
 async function runSearch() {
   clearSearch();
   const thisSearch = searchNumber;
@@ -148,12 +155,15 @@ async function runSearch() {
   const stopIfChanged = () => {
     if (thisSearch !== searchNumber) throw new Error('changed');
   };
+  let pass; // carries a free search from one step to the next
+  let left; // how many free searches they have after this one
   const ask = async (status, address, question) => {
     stopIfChanged();
     searchStatus.textContent = status;
     let trouble = null;
-    const answer = await askServer(address, question).catch((error) => { trouble = error; });
+    const answer = await askServer(address, { ...question, pass }).catch((error) => { trouble = error; });
     stopIfChanged();
+    ({ pass = pass, left = left } = answer ?? trouble);
     if (trouble) throw trouble;
     codeBox.hidden = true; // it let us in
     return answer;
@@ -199,10 +209,10 @@ async function runSearch() {
     if (!found.manual) {
       throw new Error("Couldn't find a manual for this one. You can still add it, and it keeps what's on the label.");
     }
-    searchStatus.textContent = 'Done. Check everything before you add it.';
+    searchStatus.textContent = `Done. Check everything before you add it. ${sayLeft(left)}`.trim();
   } catch (error) {
     if (thisSearch !== searchNumber) return;
-    searchStatus.textContent = '';
+    searchStatus.textContent = sayLeft(left);
     searchError.textContent = error.message;
     if (error.needsCode) askForCode();
   }
