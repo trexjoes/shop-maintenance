@@ -12,15 +12,22 @@ const biggestPicture = 420000;
 let labelPictures = [];
 let timesCleared = 0;
 
-// Opens a picture file so it can be drawn.
+// Loads a picture so it can be drawn. This keeps working while you're in another tab.
+function loadPicture(address) {
+  return new Promise((done, failed) => {
+    const picture = new Image();
+    picture.addEventListener('load', () => done(picture));
+    picture.addEventListener('error', () => failed(new Error("That picture won't open.")));
+    picture.src = address;
+  });
+}
+
 async function openPicture(file) {
-  const picture = new Image();
-  picture.src = URL.createObjectURL(file);
+  const address = URL.createObjectURL(file);
   try {
-    await picture.decode();
-    return picture;
+    return await loadPicture(address);
   } finally {
-    URL.revokeObjectURL(picture.src);
+    URL.revokeObjectURL(address);
   }
 }
 
@@ -45,8 +52,26 @@ async function shrinkPicture(file) {
   canvas.width = Math.round(picture.naturalWidth * scale);
   canvas.height = Math.round(picture.naturalHeight * scale);
   canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return squeezePicture(canvas);
+}
 
-  // All ten have to fit in one trip to the server, so squeeze a big one more.
+// Turns a sideways picture so the words are the right way up.
+async function turnPicture(data, degrees) {
+  const picture = await loadPicture(data);
+  const { naturalWidth: width, naturalHeight: height } = picture;
+  const isSideways = degrees % 180 !== 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = isSideways ? height : width;
+  canvas.height = isSideways ? width : height;
+  const pen = canvas.getContext('2d');
+  pen.translate(canvas.width / 2, canvas.height / 2);
+  pen.rotate(degrees * Math.PI / 180);
+  pen.drawImage(picture, -width / 2, -height / 2);
+  return squeezePicture(canvas);
+}
+
+// All ten have to fit in one trip to the server, so this squeezes a big one more.
+function squeezePicture(canvas) {
   let quality = 0.8;
   let data = canvas.toDataURL('image/jpeg', quality);
   while (data.length > biggestPicture && quality > 0.3) {

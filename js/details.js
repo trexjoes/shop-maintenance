@@ -39,8 +39,8 @@ function showManual(parent, { title, pdf, page, seal, fit, fromMaker, note }, mo
   if (!isSaved) {
     line.textContent = `Found it: ${title || model}`;
   } else {
-    addLink(line, title || 'Open the manual', pdf);
-    if (page) {
+    addLink(line, title || 'Open the manual', pdf || page);
+    if (pdf && page) {
       line.append(' from ');
       addLink(line, new URL(page).hostname.replace('www.', ''), page);
     }
@@ -49,7 +49,8 @@ function showManual(parent, { title, pdf, page, seal, fit, fromMaker, note }, mo
   if (note) addPiece(parent, 'p', note);
   else if (!fromMaker) addPiece(parent, 'p', "This one isn't from the maker's own site.");
 
-  if (isSaved) {
+  if (!pdf) addPiece(parent, 'p', "It's a web page, so there's no file to download.");
+  else if (isSaved) {
     const download = addLink(parent, 'Download the manual', `/api/download?${new URLSearchParams({ pdf, seal })}`);
     download.className = 'download';
     download.download = `${model} manual.pdf`.replace(/[\\/:*?"<>|]/g, '-');
@@ -76,10 +77,11 @@ function showCare(parent, { covers, tasks, safety, parts, warranty }, fit) {
   if (warranty) addList(parent, 'Warranty', [warranty]);
 }
 
-// A better manual that wouldn't open for the search. A person can still try it.
-function showCloser(parent, { title, pdf }, isSaved) {
-  const line = addPiece(parent, 'p', `A better match wouldn't open for the search${isSaved ? '. Try it yourself: ' : `: ${title}`}`);
-  if (isSaved) addLink(line, title || 'Open it', pdf);
+// This machine's own manual, when the search couldn't use it. A person can still open it.
+function showCloser(parent, { title, pdf, page, opened }, isSaved) {
+  const why = opened ? "Its own manual doesn't list any maintenance" : "A better match wouldn't open for the search";
+  const line = addPiece(parent, 'p', `${why}: ${isSaved ? '' : title}`);
+  if (isSaved) addLink(line, title || 'Open it', pdf || page);
 }
 
 // Some makers only sell the manual. The saved card has the link.
@@ -91,11 +93,14 @@ function showForSale(parent, forSale, isSaved) {
 }
 
 // Shows whatever we have. A piece that wasn't found is left out.
-function showDetails(parent, { label, manual, closer, care, model, noModel, forSale }, isSaved) {
+function showDetails(parent, { label, manual, closer, care, model, noModel, forSale, makerNote, askPage }, isSaved) {
   if (noModel) addPiece(parent, 'p', 'The label has no model number on it.', 'heads-up');
   if (label) showLabel(parent, label);
+  if (makerNote) addPiece(parent, 'p', makerNote);
   if (manual) showManual(parent, manual, model, isSaved);
   if (closer) showCloser(parent, closer, isSaved);
   if (forSale) showForSale(parent, forSale, isSaved);
+  const hasItsOwn = manual && manual.fit !== 'similar';
+  if (askPage && isSaved && !hasItsOwn) addLink(addPiece(parent, 'p', ''), 'Ask the maker for the manual', askPage);
   if (care) showCare(parent, care, manual?.fit);
 }

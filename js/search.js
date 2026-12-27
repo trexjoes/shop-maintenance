@@ -60,28 +60,83 @@ function askForCode() {
   shopCode.focus();
 }
 
-// Tries the manuals in order, best one first, and stops at the first one that works.
-// If none of them lists any maintenance, it keeps the best one it could open.
-async function readBestManual(manuals, specs, ask) {
-  let closed = null; // the best one that wouldn't open
-  for (const [index, manual] of manuals.entries()) {
-    const status = index === 0 ? 'Reading the manual...' : 'That one was no good. Trying another manual...';
+const mustStop = (error) => error.message === 'changed' || error.needsCode;
+
+// Reads the labels. If any picture is sideways, it turns it and reads them all again,
+// because the AI gets a lot more letters right that way.
+async function readLabels(pictures, ask) {
+  const label = await ask('Reading the labels...', '/api/labels', { pictures });
+  if (!label.turns?.some(Boolean)) return label;
+  try {
+    const upright = await Promise.all(pictures.map((data, place) => (
+      label.turns[place] ? turnPicture(data, label.turns[place]) : data
+    )));
+    return await ask('Turning the sideways ones to read them better...', '/api/labels', { pictures: upright });
+  } catch (error) {
+    if (mustStop(error)) throw error;
+    return label; // the first try is still good
+  }
+}
+
+const isStandIn = ({ fit }) => fit === 'similar'; // for similar equipment, not this one
+
+// Tries the manuals in order, best one first. True once one works.
+// Along the way it keeps the best one that opened, and the best one that didn't.
+async function tryManuals(manuals, specs, ask) {
+  for (const manual of manuals) {
+    const { pdf, page } = manual;
     try {
-      const care = await ask(status, '/api/maintenance', { model: found.model, pdf: manual.pdf, specs });
+      const question = { model: found.model, pdf, page: pdf ? '' : page, specs };
+      const care = await ask('Reading a manual...', '/api/maintenance', question);
       const works = care.sameKind && care.tasks.length > 0;
+      if (works && found.manual) found.closer = { ...found.manual, opened: true };
       if (works || (care.sameKind && !found.manual)) Object.assign(found, { manual, care });
-      if (works) break;
+      if (works) return true;
     } catch (error) {
-      if (error.message === 'changed' || error.needsCode) throw error;
-      closed ??= { manual, error };
+      if (mustStop(error)) throw error;
+      const better = !found.closer || (manual.fit === 'exact' && found.closer.fit !== 'exact');
+      if (better) Object.assign(found, { closer: manual, trouble: error });
     }
   }
-  if (closed && !found.manual) { // keep the link, so a person can still open it
-    found.manual = closed.manual;
-    showFound();
-    throw closed.error;
+  return false;
+}
+
+// Does a quick search first. If that doesn't turn up this machine's own manual, it digs
+// deeper. A manual for similar equipment is only the last resort.
+async function findBestManual(clues, specs, ask) {
+  const quick = await ask('Looking for the manual...', '/api/manual', clues);
+  const { forSale, makerNote, askPage } = quick;
+  Object.assign(found, { forSale, makerNote, askPage });
+  const ownManuals = quick.manuals.filter((manual) => !isStandIn(manual));
+  if (await tryManuals(ownManuals, specs, ask)) return;
+
+  let deep = { manuals: [] };
+  try {
+    const status = "Haven't found its own manual yet. Digging deeper, so give it a couple of minutes...";
+    deep = await ask(status, '/api/manual', { ...clues, deep: true });
+  } catch (error) {
+    if (mustStop(error)) throw error; // anything else, use what the quick search found
   }
-  if (closed && closed.manual.fit !== 'similar' && found.manual.fit === 'similar') found.closer = closed.manual;
+  found.forSale = deep.forSale || forSale;
+  found.makerNote = deep.makerNote || makerNote;
+  found.askPage = deep.askPage || askPage;
+  const alreadyTried = ownManuals.map(({ pdf, page }) => pdf || page);
+  const newOnes = deep.manuals.filter((manual) => !isStandIn(manual) && !alreadyTried.includes(manual.pdf || manual.page));
+  if (await tryManuals(newOnes, specs, ask)) return;
+  await tryManuals([...quick.manuals, ...deep.manuals].filter(isStandIn), specs, ask);
+}
+
+// Works out which manual to keep, and whether a better one is worth telling them about.
+function pickManual() {
+  const { manual, closer, trouble } = found;
+  delete found.trouble;
+  if (!closer) return;
+  if (!manual) { // nothing opened, so keep the link. A person can still try it.
+    found.manual = closer;
+    delete found.closer;
+    throw trouble;
+  }
+  if (isStandIn(closer) || !isStandIn(manual)) delete found.closer;
 }
 
 async function runSearch() {
@@ -90,10 +145,16 @@ async function runSearch() {
   const pictures = labelPictures;
 
   // Asks the server, and stops here if something changed while we waited.
-  const ask = async (status, address, question) => {
-    searchStatus.textContent = status;
-    const answer = await askServer(address, question);
+  const stopIfChanged = () => {
     if (thisSearch !== searchNumber) throw new Error('changed');
+  };
+  const ask = async (status, address, question) => {
+    stopIfChanged();
+    searchStatus.textContent = status;
+    let trouble = null;
+    const answer = await askServer(address, question).catch((error) => { trouble = error; });
+    stopIfChanged();
+    if (trouble) throw trouble;
     codeBox.hidden = true; // it let us in
     return answer;
   };
@@ -106,8 +167,7 @@ async function runSearch() {
   setBusy(true);
   try {
     if (pictures.length > 0 && lastRead?.pictures !== pictures) {
-      const answer = await ask('Reading the labels...', '/api/labels', { pictures: pictures.map(({ data }) => data) });
-      lastRead = { pictures, label: answer };
+      lastRead = { pictures, label: await readLabels(pictures.map(({ data }) => data), ask) };
     }
     const label = pictures.length > 0 ? lastRead.label : null;
     found = { label };
@@ -128,15 +188,14 @@ async function runSearch() {
     }
     const facts = [power, ...specs].filter(Boolean);
     const clues = { kind, model: typedModel, maker, names, specs: facts, made, serial };
-    const { manuals, forSale } = await ask('Looking for the manual. This can take a minute...', '/api/manual', clues);
-
-    Object.assign(found, {
-      model: typedModel || `${maker} ${kind}`.trim(),
-      noModel: !typedModel && Boolean(modelBlank),
-      forSale,
-    });
-    await readBestManual(manuals, [...names, ...facts], ask);
-    showFound();
+    found.model = typedModel || `${maker} ${kind}`.trim();
+    found.noModel = !typedModel && Boolean(modelBlank);
+    await findBestManual(clues, [...names, ...facts], ask);
+    try {
+      pickManual();
+    } finally {
+      showFound();
+    }
     if (!found.manual) {
       throw new Error("Couldn't find a manual for this one. You can still add it, and it keeps what's on the label.");
     }

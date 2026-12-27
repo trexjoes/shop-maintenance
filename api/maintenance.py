@@ -3,6 +3,7 @@ import base64
 import os
 import sys
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(__file__))
 from _openai import BadFile, Problem, answer_page, ask_openai, tidy, tidy_list
@@ -25,7 +26,8 @@ Rules:
 - every: how often, in the manual's own words but short, like "After each use". If the
   manual doesn't say how often, write "Not listed".
 - how: one short, plain sentence on how to do it.
-- page: the page number printed on the page in the manual where it says this.
+- page: the page number printed on the page in the manual where it says this, or 0 if there
+  isn't one.
 - Put safety steps, like turning the power off first, in "how".
 - Leave out install steps, one-time setup, troubleshooting and warranty.
 - Put tasks that go together into one. Most important first, 15 at the most.
@@ -97,22 +99,30 @@ def as_page(number):
 
 
 def read_manual(asked):
-    model, pdf = tidy(asked.get('model'), 160), safe_link(asked.get('pdf'))
-    specs = tidy_list(asked.get('specs'), most=16)
-    if not model or not pdf:
+    model, specs = tidy(asked.get('model'), 160), tidy_list(asked.get('specs'), most=16)
+    pdf, page = safe_link(asked.get('pdf')), safe_link(asked.get('page'))
+    if not model or not (pdf or page):
         raise Problem(400, 'Find the manual first.')
     about = f'Make and model: {model}'
     if specs:
         about += f"\nOn the label: {'; '.join(specs)}"
 
-    def ask_about(file):
+    def ask_about(manual, **extras):
         question = {'type': 'input_text', 'text': f'{INSTRUCTIONS}\n\n{about}'}
-        return ask_openai([question, {'type': 'input_file', 'detail': 'low', **file}], ANSWER_SHAPE, CANT_READ, timeout=100)[0]
+        return ask_openai([question, manual], ANSWER_SHAPE, CANT_READ, timeout=100, **extras)[0]
 
-    try:
-        answer = ask_about({'file_url': pdf})
-    except BadFile:
-        answer = ask_about({'filename': 'manual.pdf', 'file_data': fetch_file(pdf)})
+    if not pdf:  # some makers put the instructions on a web page
+        answer = ask_about(
+            {'type': 'input_text', 'text': f'The manual is this web page. Open it and read it: {page}'},
+            tools=[{'type': 'web_search', 'filters': {'allowed_domains': [urlsplit(page).hostname]}}],
+            tool_choice='required',
+        )
+    else:
+        file = {'type': 'input_file', 'detail': 'low'}
+        try:
+            answer = ask_about({**file, 'file_url': pdf})
+        except BadFile:
+            answer = ask_about({**file, 'filename': 'manual.pdf', 'file_data': fetch_file(pdf)})
     return {
         'covers': answer.get('covers') is True,
         'sameKind': answer.get('same_kind') is True,
