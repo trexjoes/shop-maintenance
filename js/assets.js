@@ -86,9 +86,10 @@ function makeCard(item) {
   }
 
   const label = details?.label;
-  if (details?.manual || details?.forSale || details?.makerNote || label?.made || label?.power || label?.specs?.length > 0) {
+  if (details?.manual || details?.general || details?.forSale || details?.makerNote || label?.made || label?.power || label?.specs?.length > 0) {
     const box = addPiece(card, 'details', '', 'found');
-    addPiece(box, 'summary', details.manual ? 'Manual and maintenance' : 'More from the label');
+    const title = details.manual ? 'Manual and maintenance' : details.general?.law ? 'Checks the law may require' : details.general ? 'General maintenance' : 'More from the label';
+    addPiece(box, 'summary', title);
     box.open = asset === scanned;
     showDetails(box, details, true);
   }

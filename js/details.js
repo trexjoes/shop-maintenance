@@ -77,6 +77,48 @@ function showCare(parent, { covers, tasks, safety, parts, warranty }, fit) {
   if (warranty) addList(parent, 'Warranty', [warranty]);
 }
 
+// Shown on every general schedule, so nobody takes it for the maker's own instructions.
+const generalNote = "This did not come from the maker's manual. It's a general schedule for this kind of machine, "
+  + 'from public government maintenance guides. Treat it as a recommendation, not an instruction from us. '
+  + "If you have the maker's manual, follow that first. You decide what gets done, and your equipment is your responsibility.";
+
+// Shown when the checks come from a rule, so nobody takes them for our advice.
+const lawNote = 'These checks come from a federal safety rule. If the rule covers your shop, they are required. '
+  + 'Make sure it applies to you. Your state, your fire code or your insurer may ask for more.';
+
+// A general schedule, for when no manual gave any maintenance. It always says where it came from.
+// Some are the checks a rule sets, and those say so.
+function showGeneral(parent, { type, covers, law = false, timing = [], safety, tasks, sources }) {
+  addPiece(parent, 'h3', law ? `May be required by law: ${type}` : `General schedule: ${type}`);
+  addPiece(parent, 'p', covers);
+  timing.forEach((line) => addPiece(parent, 'p', line));
+  addPiece(parent, 'p', law ? lawNote : generalNote, 'heads-up');
+  const from = addPiece(parent, 'p', 'It comes from: ');
+  sources.forEach(({ name, url }, place) => {
+    if (place > 0) from.append(', ');
+    addLink(from, name, url);
+  });
+  from.append('. No government agency endorses this app.');
+  addList(parent, law ? 'Also in the rule' : 'General safety', safety);
+
+  addPiece(parent, 'h3', law ? 'What the rule calls for' : 'General maintenance');
+  const list = addPiece(parent, 'ul', '', 'tasks');
+  tasks.forEach(({ task, every, how, only, from: source }) => {
+    const item = addPiece(list, 'li', '');
+    addPiece(item, 'h4', only ? `${task} (${only})` : task);
+    addPiece(item, 'p', `How often: ${every}`);
+    addPiece(item, 'p', how ? `${how} (${source})` : `(${source})`);
+  });
+}
+
+// Asks which general schedule fits, when the machine's name fits more than one.
+function showGeneralQuestion(parent, { ask, choices }, onPick) {
+  addPiece(parent, 'h3', 'General schedule');
+  addPiece(parent, 'p', ask);
+  const row = addPiece(parent, 'div', '', 'choices');
+  choices.forEach(({ label, type }) => addButton(row, label, 'show the general schedule', () => onPick(type)));
+}
+
 // This machine's own manual, when the search couldn't use it. A person can still open it.
 function showCloser(parent, { title, pdf, page, opened }, isSaved) {
   const why = opened ? "Its own manual doesn't list any maintenance" : "A better match wouldn't open for the search";
@@ -93,7 +135,7 @@ function showForSale(parent, forSale, isSaved) {
 }
 
 // Shows whatever we have. A piece that wasn't found is left out.
-function showDetails(parent, { label, manual, closer, care, model, noModel, forSale, makerNote, askPage }, isSaved) {
+function showDetails(parent, { label, manual, closer, care, general, model, noModel, forSale, makerNote, askPage }, isSaved) {
   if (noModel) addPiece(parent, 'p', 'The label has no model number on it.', 'heads-up');
   if (label) showLabel(parent, label);
   if (makerNote) addPiece(parent, 'p', makerNote);
@@ -103,4 +145,5 @@ function showDetails(parent, { label, manual, closer, care, model, noModel, forS
   const hasItsOwn = manual && manual.fit !== 'similar';
   if (askPage && isSaved && !hasItsOwn) addLink(addPiece(parent, 'p', ''), 'Ask the maker for the manual', askPage);
   if (care) showCare(parent, care, manual?.fit);
+  if (general) showGeneral(parent, general);
 }

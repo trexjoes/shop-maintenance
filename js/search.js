@@ -15,6 +15,8 @@ let found = null; // what the last search found
 let filledIn = {}; // what the AI put in each box
 let lastRead = null; // so the same pictures aren't read (and paid for) twice
 let searchNumber = 0; // so an old search can't show up on a new machine
+let generalQuestion = null; // asked when the machine's name fits more than one general schedule
+let leftNote = ''; // how many free searches are left, to keep in the status line
 
 // Fills in a box, but never writes over what a person typed.
 function fillBox(name, text) {
@@ -41,6 +43,7 @@ function showFound() {
   resultBox.replaceChildren();
   addPiece(resultBox, 'h2', 'What it found');
   showDetails(resultBox, found, false);
+  if (generalQuestion) showGeneralQuestion(resultBox, generalQuestion, pickGeneral);
   const skipped = found.label?.skipped ?? [];
   if (skipped.length > 0) addPiece(resultBox, 'p', `Didn't use picture ${skipped.join(', ')}.`);
   resultBox.hidden = resultBox.children.length === 1; // only the heading
@@ -57,6 +60,7 @@ function setBusy(busy) {
 function clearSearch() {
   searchNumber += 1;
   found = null;
+  generalQuestion = null;
   setBusy(false);
   searchStatus.textContent = '';
   searchError.textContent = '';
@@ -150,6 +154,36 @@ function pickManual() {
   if (isStandIn(closer) || !isStandIn(manual)) delete found.closer;
 }
 
+const generalNotes = {
+  shown: "No maintenance came from a manual, so it's showing a general schedule for this kind of machine.",
+  asked: 'No maintenance came from a manual. Answer the question below to see a general schedule.',
+  law: "No maintenance came from a manual, so it's showing the checks a federal rule sets for this kind of equipment.",
+};
+const noteFor = (general) => (general.law ? 'law' : 'shown');
+
+// When no manual gave any maintenance, falls back on the general schedule for this kind
+// of machine. If the name fits more than one, it asks which. Says which it did.
+async function addGeneral(kind, thisSearch) {
+  if (!found || found.care?.tasks.length > 0) return '';
+  const general = await findGeneral(kind).catch(() => null);
+  if (!general || thisSearch !== searchNumber) return '';
+  if (general.ask) generalQuestion = general;
+  else found.general = general;
+  showFound();
+  return general.ask ? 'asked' : noteFor(general);
+}
+
+// Shows the general schedule the person picked.
+async function pickGeneral(type) {
+  const thisSearch = searchNumber;
+  const general = await getGeneral(type).catch(() => null);
+  if (!general || !found || thisSearch !== searchNumber) return;
+  generalQuestion = null;
+  found.general = general;
+  showFound();
+  searchStatus.textContent = `${generalNotes[noteFor(general)]} Check everything before you add it. ${leftNote}`.trim();
+}
+
 // Tells people without the shop code how many free searches they have left.
 function sayLeft(left) {
   if (left === undefined) return '';
@@ -221,10 +255,16 @@ async function runSearch() {
     if (!found.manual) {
       throw new Error("Couldn't find a manual for this one. You can still add it, and it keeps what's on the label.");
     }
-    searchStatus.textContent = `Done. Check everything before you add it. ${sayLeft(left)}`.trim();
+    const general = await addGeneral(kind, thisSearch);
+    stopIfChanged();
+    leftNote = sayLeft(left);
+    searchStatus.textContent = `Done. ${generalNotes[general] ?? ''} Check everything before you add it. ${leftNote}`.replace(/ +/g, ' ').trim();
   } catch (error) {
     if (thisSearch !== searchNumber) return;
-    searchStatus.textContent = sayLeft(left);
+    const general = mustStop(error) ? '' : await addGeneral(kindBox.value.trim(), thisSearch);
+    if (thisSearch !== searchNumber) return;
+    leftNote = sayLeft(left);
+    searchStatus.textContent = `${general ? `${generalNotes[general]} Check everything before you add it.` : ''} ${leftNote}`.trim();
     searchError.textContent = error.message;
     if (error.needsCode) askForCode();
   }

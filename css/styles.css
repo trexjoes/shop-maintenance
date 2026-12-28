@@ -676,6 +676,19 @@ button:focus-visible {
   border-top: 1px solid rgb(79 125 31 / 0.3);
 }
 
+/* The answers to "which kind is it?" sit side by side, and stack on a phone */
+.found .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+
+.found .choices button {
+  width: auto;
+  flex: 1 1 12rem;
+}
+
 .found .download {
   display: inline-block;
   margin-top: 0.5rem;
