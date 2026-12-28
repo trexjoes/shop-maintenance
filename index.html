@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Home | Shop Maintenance</title>
-  <link rel="stylesheet" href="css/styles.css?v=14">
-  <script src="js/shared.js?v=14" defer></script>
-  <script src="js/home.js?v=14" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=19">
+  <script src="js/shared.js?v=19" defer></script>
+  <script src="js/records.js?v=19" defer></script>
+  <script src="js/home.js?v=19" defer></script>
 </head>
 <body>
   <header>
@@ -24,6 +25,8 @@
     <h1>What needs doing</h1>
     <p class="intro">Late jobs show first.</p>
 
+    <div id="message" role="status" tabindex="-1" hidden></div>
+
     <div class="tiles">
       <a class="tile late" href="jobs.html#overdue"><strong id="overdue-count">0</strong> Overdue</a>
       <a class="tile" href="jobs.html#open"><strong id="open-count">0</strong> Open</a>
@@ -40,6 +43,20 @@
       <p class="empty" hidden></p>
       <ul class="cards"></ul>
     </section>
+
+    <details id="backup">
+      <summary>Back up or restore</summary>
+      <div class="fold">
+        <p>Everything is saved in this browser and nowhere else. If the browser's data gets cleared, it's gone. So download a backup now and then, and keep the file somewhere safe.</p>
+        <div class="actions">
+          <button type="button" id="download-backup">Download a backup</button>
+          <button type="button" id="undo-restore" hidden>Undo the last restore</button>
+        </div>
+        <label for="restore-file">Restore from a backup file</label>
+        <input type="file" id="restore-file" accept=".json,application/json" aria-describedby="restore-note">
+        <div id="restore-note" role="status"></div>
+      </div>
+    </details>
 
     <p class="note">This is a class project. It starts with sample assets and jobs, and everything stays in this browser.</p>
   </main>

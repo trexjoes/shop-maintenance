@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Assets | Shop Maintenance</title>
-  <link rel="stylesheet" href="css/styles.css?v=15">
-  <script src="js/shared.js?v=14" defer></script>
-  <script src="js/photo.js?v=14" defer></script>
-  <script src="js/details.js?v=18" defer></script>
-  <script src="js/general.js?v=18" defer></script>
-  <script src="js/search.js?v=18" defer></script>
-  <script src="js/assets.js?v=18" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=19">
+  <script src="js/shared.js?v=19" defer></script>
+  <script src="js/records.js?v=19" defer></script>
+  <script src="js/photo.js?v=19" defer></script>
+  <script src="js/details.js?v=19" defer></script>
+  <script src="js/general.js?v=19" defer></script>
+  <script src="js/search.js?v=19" defer></script>
+  <script src="js/assets.js?v=19" defer></script>
 </head>
 <body>
   <header>
@@ -27,6 +28,8 @@
   <main>
     <h1>Assets</h1>
     <p class="intro">Everything the shop takes care of.</p>
+
+    <div id="message" role="status" tabindex="-1" hidden></div>
 
     <div class="tiles">
       <a class="tile" data-type="building" href="assets.html?type=building"><strong>0</strong> Facility / Building</a>
@@ -48,6 +51,7 @@
           <p class="error" id="address-error"></p>
         </div>
         <button type="submit">Add a building</button>
+        <button type="button" class="cancel" hidden>Cancel</button>
       </form>
       <form id="asset-form" novalidate hidden>
         <div class="field picture-field">
@@ -59,9 +63,11 @@
           <ul id="pictures" aria-label="Pictures added"></ul>
           <div id="code-box" hidden>
             <label for="shop-code">Shop code</label>
-            <input type="text" id="shop-code" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="find-error">
+            <input type="password" id="shop-code" maxlength="80" autocomplete="current-password" autocapitalize="off" spellcheck="false" aria-describedby="find-error">
           </div>
-          <button type="button" id="find">Search</button>
+          <button type="button" id="find" aria-describedby="find-hint">Search</button>
+          <p class="hint" id="find-hint">Search sends the pictures, and what the boxes say it is and its make and model, to this site's server and on to OpenAI. Whatever shows in a picture goes with it.</p>
+          <p class="hint" id="signed-in" hidden>This browser is signed in with the shop code. <button type="button" id="sign-out">Sign out</button></p>
           <div id="rex" aria-hidden="true" hidden></div>
           <p class="hint" id="find-status" role="status"></p>
           <p class="error" id="find-error" role="alert"></p>
@@ -91,6 +97,7 @@
         </div>
         <div class="field found" id="found" hidden></div>
         <button type="submit">Add it</button>
+        <button type="button" class="cancel" hidden>Cancel</button>
       </form>
     </details>
 
@@ -100,9 +107,10 @@
       <p class="count" role="status" tabindex="-1"></p>
       <p class="empty" hidden></p>
       <ul class="cards"></ul>
+      <details id="deleted" hidden></details>
     </section>
 
-    <p class="note">This is a class project. It starts with sample assets and jobs. Your list stays in this browser. Pictures and model numbers only go to OpenAI, and only when you click Search.</p>
+    <p class="note">This is a class project. It starts with sample assets and jobs. Your list stays in this browser. Search is the only thing that leaves it. Search sends the pictures you added, and what the boxes say it is and its make and model, to this site's server, which passes them to OpenAI to read the label and look up the manual online. Whatever shows in a picture goes with it, like the serial number and the date it was made. The other names and facts on the label are used as search words. The serial number is not.</p>
   </main>
 
   <footer>

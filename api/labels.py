@@ -1,4 +1,5 @@
 # Reads the equipment labels in the pictures the page sends.
+import base64
 import os
 import sys
 from http.server import BaseHTTPRequestHandler
@@ -8,6 +9,9 @@ from _door import answer_page
 from _openai import Problem, ask_openai, tidy, tidy_list
 
 MOST_PICTURES = 10
+START = 'data:image/jpeg;base64,'
+BIGGEST_PICTURE = 600_000  # letters in one picture. The page makes each one smaller than this.
+LONGEST_SIDE = 4000  # dots. The page makes the longest side 1600.
 TURNS = {'top': 0, 'right': 270, 'bottom': 180, 'left': 90}  # how far to turn it to read it
 
 INSTRUCTIONS = '''These pictures are supposed to show one piece of equipment. It may be the label, the
@@ -70,23 +74,59 @@ ANSWER_SHAPE = {
 }
 
 
+def picture_size(data):
+    """The width and height from a JPEG's own header, or None if it isn't a real JPEG."""
+    if data[:2] != b'\xff\xd8':
+        return None
+    place = 2
+    while place + 9 < len(data):
+        if data[place] != 0xFF:
+            return None
+        marker = data[place + 1]
+        if marker == 0xFF:  # padding before a marker
+            place += 1
+            continue
+        if marker == 0x01 or 0xD0 <= marker <= 0xD8:  # these have nothing after them
+            place += 2
+            continue
+        length = int.from_bytes(data[place + 2:place + 4], 'big')
+        if length < 2:
+            return None
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # the part with the size in it
+            height = int.from_bytes(data[place + 5:place + 7], 'big')
+            width = int.from_bytes(data[place + 7:place + 9], 'big')
+            return width, height
+        place += 2 + length
+    return None
+
+
 def check_pictures(asked):
-    """Makes sure the page sent real pictures, and not too many."""
+    """Makes sure the page sent JPEG pictures, not too many and not too big. It reads the
+    size out of each one's own header. That can't prove the whole picture opens, but it
+    stops anything that isn't a picture. This runs before the search is counted, so a bad
+    picture never costs anyone a search."""
     pictures = asked.get('pictures')
     if not isinstance(pictures, list) or not 1 <= len(pictures) <= MOST_PICTURES:
         raise Problem(400, f'Send 1 to {MOST_PICTURES} pictures.')
-    if not all(isinstance(p, str) and p.startswith('data:image/jpeg;base64,') for p in pictures):
-        raise Problem(400, "Those pictures didn't come through. Try again.")
+    unreadable = Problem(400, "Those pictures didn't come through. Try again.")
+    for picture in pictures:
+        if not isinstance(picture, str) or not picture.startswith(START) or len(picture) > BIGGEST_PICTURE:
+            raise unreadable
+        try:
+            size = picture_size(base64.b64decode(picture[len(START):], validate=True))
+        except ValueError:
+            raise unreadable
+        if not size or not all(16 <= side <= LONGEST_SIDE for side in size):
+            raise unreadable
     return pictures
 
 
-def read_labels(asked):
-    pictures = check_pictures(asked)
+def read_labels(pictures, deadline):
     content = [{'type': 'input_text', 'text': INSTRUCTIONS}]
     for number, picture in enumerate(pictures, 1):
         content.append({'type': 'input_text', 'text': f'Picture {number}:'})
         content.append({'type': 'input_image', 'image_url': picture, 'detail': 'high'})
-    answer, _ = ask_openai(content, ANSWER_SHAPE, "The AI couldn't read them just now. Try again.")
+    answer, _ = ask_openai(content, ANSWER_SHAPE, "The AI couldn't read them just now. Try again.", deadline)
 
     # Keep only what we asked for, so a strange answer can't break the page.
     label = {name: tidy(answer.get(name)) for name in FIELDS}
@@ -103,4 +143,4 @@ def read_labels(asked):
 
 class handler(BaseHTTPRequestHandler):  # Vercel looks for this name
     def do_POST(self):
-        answer_page(self, read_labels)
+        answer_page(self, check_pictures, read_labels)

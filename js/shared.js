@@ -1,5 +1,6 @@
-// Every page loads this file first. It has the data, the saving,
+// Every page loads this file first. It has the dates, the sample data,
 // and the small helpers that more than one page needs.
+// The saving and loading is in records.js, which every page loads next.
 
 // ---------- Dates ----------
 // Turns a date into text like "2026-12-25", the same format date boxes use.
@@ -59,27 +60,6 @@ const sampleJobs = [
   { id: 7, equipmentId: 7, problem: 'Yearly inspection', urgency: 'Normal', needBy: dayFromToday(-5), person: '', doneOn: dayFromToday(-6) },
 ];
 
-// ---------- Save and load ----------
-// Reads a saved list, or gives back the samples if there isn't a usable one.
-function loadList(key, samples) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    return Array.isArray(saved) ? saved : samples;
-  } catch {
-    return samples;
-  }
-}
-
-// Saves a list. Gives back false if the browser won't allow it.
-function saveList(key, list) {
-  try {
-    localStorage.setItem(key, JSON.stringify(list));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // ---------- Assets ----------
 // The three kinds of assets, and the words each one uses on the page.
 const assetTypes = {
@@ -91,80 +71,18 @@ const assetTypes = {
 // True if two names match, even if the capitals are different.
 const isSame = (a, b) => a.toLowerCase() === b.toLowerCase();
 
-// Older lists only had equipment, with the place typed on each one.
-// This turns every place into a real building. The old samples go in the main shop.
-function upgradeAssets(list) {
-  if (list.every(({ type }) => type)) return list;
-  const buildings = list.filter(({ type }) => type === 'building');
-  const getBuildingId = (name) => {
-    let building = buildings.find((other) => isSame(other.name, name));
-    if (!building) {
-      building = { id: 100 + list.length + buildings.length, type: 'building', name, address: '' };
-      buildings.push(building);
-    }
-    return building.id;
-  };
-  const others = list.filter(({ type }) => type !== 'building').map(({ location: place, ...item }) => (
-    item.type ? item : { ...item, type: 'equipment', buildingId: getBuildingId(item.id <= 7 || !place ? 'Main shop' : place) }
-  ));
-  return [...others, ...buildings];
-}
-
-// Every asset gets its own number, starting at 1001. A number is never used
-// again, even after a delete, because an old tag could still have it.
-function addAssetNumbers(list, lastUsed) {
-  let last = Math.max(lastUsed, ...list.map(({ asset = 0 }) => asset));
-  return list.map((item) => {
-    if (item.asset) return item;
-    last += 1;
-    return { ...item, asset: last };
-  });
-}
-
-function getLastAsset() {
-  try {
-    return Number(localStorage.getItem('shopLastAsset')) || 1000;
-  } catch {
-    return 1000;
-  }
-}
-
-const loadAssets = () => addAssetNumbers(upgradeAssets(loadList('shopEquipment', sampleAssets)), getLastAsset());
-
-function saveAssets(list) {
-  const lastUsed = Math.max(getLastAsset(), ...loadAssets().map(({ asset }) => asset));
-  const numbered = addAssetNumbers(list, lastUsed);
-  saveList('shopLastAsset', Math.max(lastUsed, ...numbered.map(({ asset }) => asset)));
-  return saveList('shopEquipment', numbered);
-}
-
-function findAssetName(id) {
-  const match = loadAssets().find((item) => item.id === id);
-  return match ? match.name : 'Not on the list anymore';
-}
-
 // ---------- Jobs ----------
-const loadJobs = () => loadList('shopJobs', sampleJobs);
-const saveJobs = (list) => saveList('shopJobs', list);
-
 const isOpen = (job) => !job.doneOn;
 const isOverdue = (job) => isOpen(job) && job.needBy < dayFromToday(0);
 const soonestFirst = (a, b) => a.needBy.localeCompare(b.needBy);
 
 // The open jobs in the order they come up. The first one is next.
-const getLine = () => loadJobs().filter(isOpen).sort(soonestFirst);
+const getLine = () => getLookups().line;
 
 // Says where a job is, like "Next in line" or "Number 2 in line".
 function describePlace(id) {
-  const place = getLine().findIndex((job) => job.id === id) + 1;
+  const place = getLookups().places.get(id);
   return place === 1 ? 'Next in line' : `Number ${place} in line`;
-}
-
-// Marks a job done today, or opens it again.
-function toggleDone(id) {
-  saveJobs(loadJobs().map((job) => (
-    job.id === id ? { ...job, doneOn: job.doneOn ? '' : dayFromToday(0) } : job
-  )));
 }
 
 // ---------- Build pieces of the page ----------
@@ -188,23 +106,31 @@ function addButton(parent, text, label, onClick, className = '') {
 // afterChange is what the page should do once the job changes.
 function makeJobCard(job, afterChange) {
   const { id, equipmentId, problem, urgency, needBy, person, doneOn } = job;
-  const name = findAssetName(equipmentId);
+  const asset = findAsset(equipmentId);
+  const which = describeAsset(equipmentId); // name, number and building, so two alike can't be mixed up
   const card = document.createElement('li');
   if (doneOn) card.className = 'done';
   else if (isOverdue(job)) card.className = 'overdue';
 
   if (!doneOn) addPiece(card, 'p', describePlace(id), 'place');
-  addPiece(card, 'h2', name);
+  addPiece(card, 'h2', findAssetName(equipmentId));
+  if (asset) addPiece(card, 'p', asset.buildingId ? `Asset ${asset.asset} in ${findAssetName(asset.buildingId)}` : `Asset ${asset.asset}`, 'which');
   addPiece(card, 'p', problem);
   addPiece(card, 'p', doneOn ? `Done ${formatDate(doneOn)}` : `${describeDue(needBy)} (${formatDate(needBy)})`, 'when');
   addPiece(card, 'p', `Urgency: ${urgency}`);
   if (person) addPiece(card, 'p', `Asked for by ${person}`);
 
   const actions = addPiece(card, 'div', '', 'actions');
-  addButton(actions, doneOn ? 'Reopen' : 'Mark done', name, () => {
-    toggleDone(id);
+  addButton(actions, doneOn ? 'Reopen' : 'Mark done', `${which}: ${problem}`, () => {
+    const result = setJobDone(id, !doneOn);
     afterChange();
+    if (!result.ok) showMessage("It didn't save", result.message, { failed: true });
   });
+  if (!doneOn) {
+    const edit = addPiece(actions, 'a', 'Edit');
+    edit.href = `request.html?job=${id}`;
+    edit.setAttribute('aria-label', `Edit: ${which}: ${problem}`);
+  }
   return card;
 }
 
@@ -213,28 +139,128 @@ function showCards(cards, countText, emptyText) {
   document.querySelector('.cards').replaceChildren(...cards);
   document.querySelector('.count').textContent = countText;
   const empty = document.querySelector('.empty');
-  empty.textContent = emptyText;
+  const isDamaged = loadRecords().trouble === 'damaged';
+  empty.textContent = isDamaged ? "Nothing can be shown until the saved records are sorted out. See the top of this page." : emptyText;
   empty.hidden = cards.length > 0;
 }
 
-// Shows a message at the top of the page, like "Request sent".
-function showMessage(title, text) {
+// Shows a message at the top of the page, like "Request saved". It can have one button,
+// like Undo. A failed one is marked, so bad news doesn't look like good news.
+function showMessage(title, text, { failed = false, button = '', onClick = null } = {}) {
   const message = document.querySelector('#message');
   message.replaceChildren();
+  message.classList.toggle('failed', failed);
   addPiece(message, 'h2', title);
   addPiece(message, 'p', text);
+  if (button) addButton(message, button, text, onClick);
   message.hidden = false;
   message.focus();
 }
 
-// Draws the page now. Draws it again if another tab changes something,
-// or if someone comes back to this page with the Back button.
-function keepFresh(draw) {
-  draw();
-  window.addEventListener('storage', draw);
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) draw();
+// Says how a change went. If it didn't save, it says why, and nothing on the page changed.
+function showResult(result, title, text, extras) {
+  if (result.ok) showMessage(title, text, extras);
+  else showMessage("It didn't save", result.message, { failed: true });
+}
+
+// Hands the browser a file to download.
+function saveFile(name, text, type) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+// Tells people, on every page, when the saved records can't be used, and what they can do.
+let gotDamagedCopy = false; // true once they've downloaded the copy that couldn't be read
+
+function showTrouble() {
+  const { trouble, setAside } = loadRecords();
+  document.querySelector('#trouble')?.remove();
+  if (!trouble && setAside.length === 0) return;
+  const box = document.createElement('div');
+  box.id = 'trouble';
+  box.setAttribute('role', 'alert');
+  box.tabIndex = -1;
+  document.querySelector('main').prepend(box);
+
+  if (!trouble) {
+    const count = setAside.length === 1 ? '1 saved record' : `${setAside.length} saved records`;
+    addPiece(box, 'p', `${count} couldn't be read and got set aside. Nothing was thrown away. A backup from the Home page still has everything.`);
+    return;
+  }
+  addPiece(box, 'h2', trouble === 'damaged' ? "The saved records can't be read" : "This browser won't save anything");
+  addPiece(box, 'p', trouble === 'damaged' ? 'Nothing has been changed or thrown away.' : troubleWords[trouble]);
+  if (trouble !== 'damaged') return;
+
+  addPiece(box, 'p', 'Download the damaged copy first, so it can be rescued. Then restore a backup, or start over with the samples.');
+  const row = addPiece(box, 'div', '', 'actions');
+  addButton(row, 'Download the damaged copy', 'the records that could not be read', () => {
+    saveFile('shop-maintenance-damaged-copy.txt', getDamagedText(), 'text/plain');
+    gotDamagedCopy = true;
+    showTrouble();
+    document.querySelector('#trouble').focus();
   });
+  addPiece(row, 'a', 'Restore a backup').href = 'index.html#backup';
+  if (!gotDamagedCopy) return;
+  addButton(row, 'Start over with the samples', 'the damaged copy stays in the file you downloaded', () => {
+    const result = replaceRecords(sampleRecords());
+    if (result.ok) location.reload();
+    else addPiece(box, 'p', result.message, 'error');
+  }, 'delete');
+}
+
+// Shows what was deleted, with a way to put each one back. kind is 'asset' or 'job'.
+// Nothing leaves for good until someone says so twice.
+function showDeleted(kind, afterChange) {
+  const box = document.querySelector('#deleted');
+  const entries = loadRecords().trash.filter((entry) => entry.kind === kind);
+  box.hidden = entries.length === 0;
+  box.replaceChildren();
+  addPiece(box, 'summary', `Deleted: ${entries.length}`);
+  const list = addPiece(box, 'ul', '', 'history');
+  entries.forEach(({ item, on }) => {
+    const name = kind === 'asset' ? `${item.name}, asset ${item.asset}` : `${findAssetName(item.equipmentId)}: ${item.problem}`;
+    const line = addPiece(list, 'li', `${name}. Deleted ${formatDate(on)}. `);
+    const finish = (result, title) => {
+      afterChange();
+      showResult(result, title, name);
+    };
+    addButton(line, 'Put it back', name, () => finish(putBack(kind, item.id), 'Put back'));
+    addButton(line, 'Delete for good', name, ({ target }) => {
+      target.remove();
+      addPiece(line, 'span', " This can't be undone. ");
+      addButton(line, 'Yes, delete it for good', name, () => finish(deleteForGood(kind, item.id), 'Deleted for good'), 'delete');
+    });
+  });
+}
+
+// Draws the page now. Draws it again when another tab changes something, when someone
+// comes back to this page, and just after midnight, so "Overdue" is right on a page left open.
+function keepFresh(draw) {
+  const fresh = () => {
+    forgetRecords(); // read what's really saved, not our copy
+    showTrouble();
+    draw();
+  };
+  fresh();
+  window.addEventListener('storage', fresh);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) fresh();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) fresh();
+  });
+  const waitForMidnight = () => {
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    setTimeout(() => {
+      fresh();
+      waitForMidnight();
+    }, midnight - now);
+  };
+  waitForMidnight();
 }
 
 // Highlights the choice button that's on.
@@ -270,54 +296,8 @@ function clearForm(form, names) {
     const box = document.getElementById(name);
     box.removeAttribute('aria-invalid');
     box.parentElement.classList.remove('good', 'bad');
+    document.getElementById(`${name}-error`).textContent = '';
   });
-}
-
-// The live site needs the shop's code to search. This browser remembers it.
-function loadShopCode() {
-  try {
-    return localStorage.getItem('shopCode') || '';
-  } catch {
-    return '';
-  }
-}
-
-// Sends a question to our server. A phone can drop the connection, so if it
-// doesn't get through, this waits a second and tries one more time.
-async function sendQuestion(address, question) {
-  const body = JSON.stringify({ ...question, shopCode: loadShopCode() });
-  const send = () => fetch(address, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body,
-    signal: AbortSignal.timeout(150000),
-  });
-  try {
-    return await send();
-  } catch (error) {
-    if (error.name === 'TimeoutError') throw error; // it already waited long enough
-    await new Promise((done) => setTimeout(done, 1000));
-    return send();
-  }
-}
-
-// Asks our own server for help. The server is what talks to the AI.
-async function askServer(address, question) {
-  let response;
-  try {
-    response = await sendQuestion(address, question);
-  } catch {
-    throw new Error("Couldn't reach the server. Check the internet and try again.");
-  }
-  const answer = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const problem = new Error(answer.error || "That isn't working right now. Try again.");
-    problem.needsCode = response.status === 401;
-    problem.pass = answer.pass;
-    problem.left = answer.left;
-    throw problem;
-  }
-  return answer;
 }
 
 // Runs a form: stops the page reload, checks every field, then either
@@ -337,4 +317,78 @@ function runForm(form, names, findErrors, onGood) {
   form.addEventListener('input', ({ target }) => {
     if (target.hasAttribute('aria-invalid')) markField(target.id, findErrors(readFields(names))[target.id]);
   });
+}
+
+// ---------- Asking our server ----------
+// The live site needs the shop's code to search past the free tries. The code itself is
+// never kept in this browser. The server trades it for a sign-in that runs out, and the
+// browser keeps only that.
+function loadSignIn() {
+  try {
+    return localStorage.getItem('shopSignIn') || '';
+  } catch {
+    return '';
+  }
+}
+
+// Keeps the sign-in, or forgets it when there isn't one. Older versions kept the code
+// itself, so this takes that out too.
+function saveSignIn(signIn) {
+  try {
+    localStorage.removeItem('shopCode');
+    if (signIn) localStorage.setItem('shopSignIn', signIn);
+    else localStorage.removeItem('shopSignIn');
+  } catch {
+    // The search still works. They just have to type the code again next time.
+  }
+}
+
+// The longest the page waits for the server. The server gives up a little sooner than
+// this, so the page never asks twice for something the server is still working on.
+const LONGEST_WAIT = 215000;
+
+// Sends a question to our server. A phone can drop the connection, so if it doesn't get
+// through, this waits a second and tries one more time. Both tries carry the same askId,
+// so the server does the work once and hands the second try the same answer.
+// stop is a signal that calls it off, when the search is cleared.
+async function sendQuestion(address, question, stop) {
+  const body = JSON.stringify({ ...question, askId: crypto.randomUUID(), signIn: loadSignIn() });
+  const timeLimit = AbortSignal.timeout(LONGEST_WAIT);
+  const signal = stop && AbortSignal.any ? AbortSignal.any([stop, timeLimit]) : timeLimit;
+  const send = () => fetch(address, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    signal,
+  });
+  try {
+    return await send();
+  } catch (error) {
+    if (error.name === 'TimeoutError' || stop?.aborted) throw error; // it waited long enough, or it was called off
+    await new Promise((done) => setTimeout(done, 1000));
+    return send();
+  }
+}
+
+// Asks our own server for help. The server is what talks to the AI.
+// isGood checks the answer has what the page needs, so a broken answer can't pass for an empty one.
+async function askServer(address, question, { stop, isGood = () => true } = {}) {
+  let response;
+  try {
+    response = await sendQuestion(address, question, stop);
+  } catch {
+    throw new Error("Couldn't reach the server. Check the internet and try again.");
+  }
+  const answer = await response.json().catch(() => null);
+  if (!response.ok) {
+    const problem = new Error(answer?.error || "That isn't working right now. Try again.");
+    problem.needsCode = response.status === 401 || answer?.offerCode === true; // then the page shows the box for the shop code
+    problem.pass = answer?.pass;
+    problem.left = answer?.left;
+    throw problem;
+  }
+  if (!answer || typeof answer !== 'object' || !isGood(answer)) {
+    throw new Error("The server's answer didn't come through right. Try again.");
+  }
+  return answer;
 }

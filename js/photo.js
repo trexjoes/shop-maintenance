@@ -71,12 +71,22 @@ async function turnPicture(data, degrees) {
 }
 
 // All ten have to fit in one trip to the server, so this squeezes a big one more.
+// If the lowest quality still isn't small enough, it makes the picture itself smaller.
 function squeezePicture(canvas) {
   let quality = 0.8;
   let data = canvas.toDataURL('image/jpeg', quality);
   while (data.length > biggestPicture && quality > 0.3) {
     quality -= 0.1;
     data = canvas.toDataURL('image/jpeg', quality);
+  }
+  let smaller = canvas;
+  while (data.length > biggestPicture && smaller.width > 400 && smaller.height > 400) {
+    const next = document.createElement('canvas');
+    next.width = Math.round(smaller.width * 0.8);
+    next.height = Math.round(smaller.height * 0.8);
+    next.getContext('2d').drawImage(smaller, 0, 0, next.width, next.height);
+    smaller = next;
+    data = smaller.toDataURL('image/jpeg', quality);
   }
   return data;
 }

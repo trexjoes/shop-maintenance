@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Asset tag | Shop Maintenance</title>
-  <link rel="stylesheet" href="css/styles.css?v=14">
-  <script src="js/shared.js?v=14" defer></script>
-  <script src="js/qr.js?v=14" defer></script>
-  <script src="js/tag.js?v=14" defer></script>
+  <link rel="stylesheet" href="css/styles.css?v=19">
+  <script src="js/shared.js?v=19" defer></script>
+  <script src="js/records.js?v=19" defer></script>
+  <script src="js/qr.js?v=19" defer></script>
+  <script src="js/tag.js?v=19" defer></script>
 </head>
 <body>
   <header>
@@ -25,6 +26,7 @@
     <h1>Asset tag</h1>
     <p class="intro">Print it and stick it on the asset.</p>
     <div id="tag"></div>
+    <p class="hint" id="tag-note">A scan opens this asset on a device that has this shop's list. For now that means this browser, or one where its backup was restored.</p>
     <p class="empty" hidden>That one isn't on the list in this browser.</p>
     <button type="button" id="print">Print the tag</button>
     <p class="back"><a id="back" href="assets.html">Back to Assets</a></p>

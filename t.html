@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset tag | Shop Maintenance</title>
+  <!-- A tag's QR code only holds 62 letters, so the tag points to this short page,
+       like t.html?a=1008&s=3fa9c2d4. This passes the scan along to the Assets page. -->
+  <script>
+    const scan = new URLSearchParams(location.search);
+    const where = new URLSearchParams({ asset: scan.get('a') ?? '', shop: scan.get('s') ?? '' });
+    location.replace(`assets.html?${where}`);
+  </script>
+</head>
+<body>
+  <p>Opening the asset. <a href="assets.html">Go to Assets.</a></p>
+</body>
+</html>

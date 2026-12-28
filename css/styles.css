@@ -74,7 +74,7 @@ main {
 /* ---------- Header: the T-Rex Joe's logo in the dinosaur-age forest from my profile page ---------- */
 header {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto minmax(0, auto); /* the name can wrap when the text is set bigger */
   justify-content: center;
   align-items: center;
   column-gap: 1rem;
@@ -88,13 +88,15 @@ header {
 
 #logo {
   display: block;
-  width: 7rem;
+  width: min(7rem, 30vw); /* never so wide that it pushes the name off the screen */
   height: auto;
   background: radial-gradient(closest-side, rgb(24 40 14 / 0.9) 45%, transparent); /* shade behind the Rex */
   filter: drop-shadow(0 0 0.375rem var(--band)) drop-shadow(0 0 1rem var(--band));
 }
 
 .site-name {
+  overflow-wrap: anywhere;
+  hyphens: auto; /* a long word breaks with a hyphen when the text is set very big */
   font-size: var(--text-heading);
   font-weight: 700;
   line-height: 1.2;
@@ -141,7 +143,7 @@ header::after {
 
   #logo {
     grid-row: 1 / span 2;
-    width: 10rem;
+    width: min(10rem, 25vw);
   }
 
   .site-name {
@@ -176,6 +178,7 @@ header::after {
 /* ---------- Menu: the same on every page ---------- */
 nav {
   display: flex;
+  flex-wrap: wrap; /* the links go to a second row before any of them gets cut off */
   justify-content: center;
   margin-top: 0.5rem;
 }
@@ -394,6 +397,15 @@ button:focus-visible {
   outline: none;
 }
 
+/* When the page moves a keyboard user somewhere, they can see where they landed */
+.count:focus-visible,
+#message:focus-visible,
+#trouble:focus-visible,
+.found [tabindex="-1"]:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
 /* ---------- Home page: the three numbers ---------- */
 .tiles {
   display: grid;
@@ -500,14 +512,33 @@ button:focus-visible {
   background: var(--error-dark);
 }
 
-.actions .delete {
+.actions .delete,
+#deleted .delete,
+#trouble .delete {
   border: 1px solid var(--error);
   background: transparent;
   color: var(--error);
 }
 
-.actions .delete:hover {
+.actions .delete:hover,
+#deleted .delete:hover,
+#trouble .delete:hover {
   background: var(--error);
+  color: var(--card);
+}
+
+/* Edit is a quiet button, so it doesn't shout louder than Mark done or Report a problem.
+   It stays green on a late card too. */
+.cards .actions button.quiet,
+.cards .overdue .actions button.quiet {
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green-dark);
+}
+
+.cards .actions button.quiet:hover,
+.cards .overdue .actions button.quiet:hover {
+  background: var(--green);
   color: var(--card);
 }
 
@@ -814,7 +845,108 @@ button:disabled {
     animation: none !important;
   }
 
+  /* The pterodactyls are not elements, so the rule above misses them. This stops them too. */
+  header::before,
+  header::after {
+    animation: none !important;
+  }
+
   /* The pterodactyls hold still in the sky */
   header::before { transform: translateX(-10vw); }
   header::after { transform: translateX(60vw); }
+}
+
+/* ---------- Trouble with the saved records, at the top of every page ---------- */
+#trouble {
+  margin-bottom: 1.5rem;
+  padding: 1.5rem;
+  border-left: 0.5rem solid var(--error);
+  border-radius: 0.5rem;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+#trouble p {
+  margin: 0.5rem 0 0;
+}
+
+/* ---------- Which asset a job is for ---------- */
+.cards .which {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- Deleted things, and the backup ---------- */
+#deleted {
+  margin: 1.5rem 0 0;
+}
+
+#deleted .history {
+  padding: 0 1.5rem 1rem 3rem;
+}
+
+#deleted li {
+  padding: 0.5rem 0;
+}
+
+#deleted button,
+#message button,
+#signed-in button {
+  min-height: 2.75rem;
+  margin: 0.5rem 0.5rem 0 0;
+}
+
+#message button {
+  display: block;
+}
+
+#backup {
+  margin-top: 2rem;
+}
+
+#backup .fold {
+  padding: 0 1.5rem 1.5rem;
+}
+
+#backup label {
+  margin-top: 1.5rem;
+}
+
+#restore-note {
+  margin-top: 1rem;
+}
+
+/* ---------- The form while it fixes a saved asset ---------- */
+form .cancel {
+  margin-top: 0.5rem;
+  border: 1px solid var(--green);
+  background: transparent;
+  color: var(--green-dark);
+}
+
+form .cancel:hover {
+  background: var(--green);
+  color: var(--card);
+}
+
+/* ---------- Search: the second look, and signing out ---------- */
+.second-look {
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border-left: 0.5rem solid var(--error);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.second-look p {
+  margin: 0;
+}
+
+#signed-in button {
+  width: auto;
+}
+
+.found .newer button {
+  display: block;
+  margin-top: 0.5rem;
 }

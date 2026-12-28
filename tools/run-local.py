@@ -19,7 +19,7 @@ def load(name):
     return module
 
 
-HELPERS = {f'/api/{name}': load(name) for name in ('labels', 'manual', 'maintenance', 'download')}
+HELPERS = {f'/api/{name}': load(name) for name in ('labels', 'manual', 'maintenance', 'download', 'signin')}
 
 
 def get_key_ready():

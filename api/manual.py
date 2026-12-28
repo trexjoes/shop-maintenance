@@ -9,7 +9,8 @@ from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(__file__))
 from _door import answer_page
-from _openai import Problem, ask_openai, make_seal, tidy, tidy_list
+from _openai import Problem, ask_openai, make_seal, tidy, tidy_list, time_left
+from _sources import may_read
 
 MOST_MANUALS = 5
 FITS = ['exact', 'series', 'similar']
@@ -109,7 +110,7 @@ def describe(asked):
         'Other names and numbers on it': '; '.join(tidy_list(asked.get('names'))),
         'Also on the label': '; '.join(tidy_list(asked.get('specs'), most=9)),
         'Made': tidy(asked.get('made'), 40),
-        'Serial number': tidy(asked.get('serial'), 80),
+        # The serial number is left out on purpose. Finding a manual doesn't need it.
     }
     clues = ('Maker', 'Make and model', 'Other names and numbers on it', 'Also on the label')
     if not any(facts[name] for name in clues):
@@ -117,14 +118,20 @@ def describe(asked):
     return '\n'.join(f'{name}: {text}' for name, text in facts.items() if text)
 
 
-def find_manuals(asked):
-    deep = asked.get('deep') is True
+def check_clues(asked):
+    """Looks the question over before the search is counted."""
+    return {'deep': asked.get('deep') is True, 'about': describe(asked)}
+
+
+def find_manuals(clues, deadline):
+    deep = clues['deep']
     rules = f'{INSTRUCTIONS}\n\n{DEEP_SEARCH}' if deep else INSTRUCTIONS
     answer, _ = ask_openai(
-        [{'type': 'input_text', 'text': f'{rules}\n\n{describe(asked)}'}],
+        [{'type': 'input_text', 'text': f"{rules}\n\n{clues['about']}"}],
         ANSWER_SHAPE,
         "The search didn't work just now. Try again.",
-        timeout=200 if deep else 100,
+        deadline,
+        timeout=time_left(deadline) - 5 if deep else 100,  # a deep search gets all the time there is
         reasoning={'effort': 'high' if deep else 'low'},
         tools=[{'type': 'web_search', 'search_context_size': 'medium', 'user_location': {'type': 'approximate', 'country': 'US'}}],
         tool_choice='required',
@@ -139,11 +146,13 @@ def find_manuals(asked):
         manuals.append({
             'title': tidy(manual.get('title')),
             'pdf': pdf,
-            'seal': make_seal(pdf) if pdf else '',
+            # The seal proves the link came from this search. Reading it or downloading it needs the seal.
+            'seal': make_seal(pdf or page),
             'page': page,
             'fit': manual.get('fit') if manual.get('fit') in FITS else 'similar',
             'fromMaker': manual.get('from_maker') is True,
             'note': tidy(manual.get('note'), 300),
+            'linkOnly': not may_read(pdf or page),  # we may link to it, but not read it
         })
     return {
         'manuals': manuals,
@@ -155,4 +164,4 @@ def find_manuals(asked):
 
 class handler(BaseHTTPRequestHandler):  # Vercel looks for this name
     def do_POST(self):
-        answer_page(self, find_manuals)
+        answer_page(self, check_clues, find_manuals)
